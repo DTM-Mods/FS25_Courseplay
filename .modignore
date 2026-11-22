@@ -1,0 +1,4 @@
+# Unit tests not loaded by the game
+scripts/test/*
+scripts/courseGenerator/test/*
+scripts/pathfinder/test/*
