@@ -38,9 +38,11 @@ CpModernHud.C = {
 --- What the panel shows: the course or the saved courses
 CpModernHud.VIEW_COURSE = "course"
 CpModernHud.VIEW_SAVED = "saved"
+CpModernHud.VIEW_TEAM = "team"
 CpModernHud.VIEW_FLEET = "fleet"
 CpModernHud.VIEW_SETTINGS = "settings"
-CpModernHud.VIEWS = {CpModernHud.VIEW_COURSE, CpModernHud.VIEW_SAVED, CpModernHud.VIEW_FLEET, CpModernHud.VIEW_SETTINGS}
+CpModernHud.VIEWS = {CpModernHud.VIEW_COURSE, CpModernHud.VIEW_SAVED, CpModernHud.VIEW_TEAM, CpModernHud.VIEW_FLEET,
+                     CpModernHud.VIEW_SETTINGS}
 --- The settings shown: vehicle, generator or global, and which group of the page (as the menus' sub tabs)
 CpModernHud.settingsPage = "vehicle"
 CpModernHud.settingsGroup = 1
@@ -632,7 +634,9 @@ end
 function CpModernHud:getCourseInfo(vehicle, course, cacheName, outline)
     cacheName = cacheName or "courseInfo"
     local info = self[cacheName]
-    if info and info.course == course and info.numWaypoints == course:getNumberOfWaypoints() then
+    -- (another lane of a course for several vehicles: the same course with the waypoints of that lane)
+    if info and info.course == course and info.numWaypoints == course:getNumberOfWaypoints()
+            and info.waypoints == course:getAllWaypoints() then
         return info
     end
     local waypoints = course:getAllWaypoints()
@@ -671,10 +675,11 @@ function CpModernHud:getCourseInfo(vehicle, course, cacheName, outline)
     end
     info = {
         course = course,
+        waypoints = waypoints,
         othersOutline = othersOutline,
         othersMargin = othersMargin,
         numWaypoints = course:getNumberOfWaypoints(),
-        plotCourse = {waypoints = plotWaypoints, outline = outline},
+        plotCourse = {waypoints = plotWaypoints, outline = outline, lanes = CpModernHud.getOtherLanes(course)},
         area = outline and getArea(outline),
         headlands = course:getNumberOfHeadlands() or 0,
         rows = rows,
@@ -1365,7 +1370,11 @@ function CpModernHud:getHeadlandsRow(vehicle)
     local row
     if automatic:getValue() then
         local n = CpCourseGeneratorSettings.getAutomaticNumberOfHeadlands(vehicle)
-        row = self:settingRow(width, {value = t("CP_cc_headlands_auto", n * generator.workWidth:getValue(), n)})
+        -- a course for several vehicles: n headlands for each of them, side by side
+        local vehicles = generator.multiTools and generator.multiTools:getValue() or 1
+        local total = math.floor(n * vehicles * generator.workWidth:getValue() + 0.5)
+        row = self:settingRow(width, {value = vehicles > 1 and t("CP_cc_headlands_autoTeam", total, n)
+                or t("CP_cc_headlands_auto", total, n)})
         row.options = {t("CP_cc_headlands_setNumber")}
         for _, text in ipairs(width.texts) do
             table.insert(row.options, text)
@@ -1431,14 +1440,18 @@ end
 function CpModernHud:getFieldworkRows(vehicle)
     local generator = vehicle:getCourseGeneratorSettings()
     local rows = {}
-    -- (in the headlands row)
-    local main = {automaticHeadlands = true, headlandWidth = true, fieldMargin = true, rowOverlapPercent = true}
+    -- (in the headlands row; the vehicles working the field together under the work width)
+    local main = {automaticHeadlands = true, headlandWidth = true, fieldMargin = true, rowOverlapPercent = true,
+                  multiTools = true}
     for _, name in ipairs(CpModernHud.MAIN_GENERATOR_SETTINGS) do
         main[name] = true
         if name == "numberOfHeadlands" then
             table.insert(rows, self:getHeadlandsRow(vehicle))
         elseif generator[name] then
             self:addSettingRows(rows, {generator[name]})
+        end
+        if name == "workWidth" and generator.multiTools and generator.multiTools:getIsVisible() then
+            table.insert(rows, self:getTeamSizeRow(vehicle))
         end
         if name == "workWidth" and generator.fieldMargin then
             -- always here (Courseplay shows it in expert mode only): a strip left along the field edge is fixed with it
@@ -1675,6 +1688,7 @@ function CpModernHud:getTabs(vehicle)
     return {
         {key = "CP_cc_tab_course", view = CpModernHud.VIEW_COURSE},
         {key = "CP_cc_tab_saved", view = CpModernHud.VIEW_SAVED},
+        {key = "CP_cc_tab_team", view = CpModernHud.VIEW_TEAM},
         {key = "CP_cc_tab_fleet", view = CpModernHud.VIEW_FLEET},
         {key = "CP_cc_tab_settings", view = CpModernHud.VIEW_SETTINGS},
     }
@@ -1823,6 +1837,8 @@ function CpModernHud:draw(status)
         self:drawMini()
     elseif CpModernHud.view == CpModernHud.VIEW_SAVED then
         self:drawSaved()
+    elseif CpModernHud.view == CpModernHud.VIEW_TEAM then
+        self:drawTeam()
     elseif CpModernHud.view == CpModernHud.VIEW_FLEET then
         self:drawFleet()
     elseif CpModernHud.view == CpModernHud.VIEW_SETTINGS then
@@ -3121,6 +3137,737 @@ function CpModernHud:drawPeek(vehicle, peek)
 end
 
 ------------------------------------------------------------------------------------------------------------------------
+--- The Team tab: several vehicles working one field together, side by side. Courseplay's course for several vehicles
+--- (multi tool): one course with a lane for each vehicle, every vehicle drives a copy of it on its own lane, and
+--- Courseplay's convoy keeps them apart (vehicles with the same course, by its name). Here: how many vehicles, the
+--- lanes with the vehicle on each (a click gives a lane to another vehicle of the farm: a copy of the course turned to
+--- that lane, which Courseplay sends to the server and the other players as any course), Fill lanes, Start all /
+--- Stop all, the convoy distance for all of them. Found from what every player has (the vehicles' courses and jobs).
+------------------------------------------------------------------------------------------------------------------------
+
+CpModernHud.TEAM_INTERVAL_MS = 1000
+CpModernHud.LANE_ROW = 28 -- px
+CpModernHud.PICK_ROWS = 6 -- vehicles listed at once when picking one for a lane, more: the mouse wheel scrolls
+CpModernHud.TEAM_ROWS = 4 -- setting rows shown at once on the Team tab
+--- The lanes as Courseplay numbers them (negative: left of the course's direction), their colors on the map and in the
+--- list (the vehicle's own lane is drawn in the course's colors) and their names
+CpModernHud.LANE_COLORS = {
+    [-2] = {0.72, 0.56, 0.96, 1},
+    [-1] = {0.36, 0.82, 0.76, 1},
+    [0] = {0.90, 0.84, 0.62, 1},
+    [1] = {0.96, 0.52, 0.72, 1},
+    [2] = {0.66, 0.86, 0.36, 1},
+}
+CpModernHud.LANE_TEXTS = {[-2] = "CP_cc_lane_outerLeft", [-1] = "CP_cc_lane_left", [0] = "CP_cc_lane_middle",
+                          [1] = "CP_cc_lane_right", [2] = "CP_cc_lane_outerRight"}
+
+function CpModernHud.getLaneName(position)
+    local key = CpModernHud.LANE_TEXTS[position]
+    return key and t(key) or tostring(position)
+end
+
+--- The lanes of a course, left to right ({0} for one vehicle)
+local function getPositions(course)
+    return Course.MultiVehicleData.getAllowedPositions(course:getMultiTools())
+end
+
+--- The lanes of a course for several vehicles other than the one it is turned to, for the map:
+--- {{position, color, waypoints = {{x, z}}}}, nil for a course for one vehicle
+function CpModernHud.getOtherLanes(course)
+    local data = course.multiVehicleData
+    if course:getMultiTools() < 2 or data == nil then
+        return nil
+    end
+    local lanes = {}
+    for _, position in ipairs(getPositions(course)) do
+        local waypoints = data.waypoints[position]
+        if waypoints and position ~= data:getPosition() then
+            local points = {}
+            for i, wp in ipairs(waypoints) do
+                points[i] = {x = wp.x, z = wp.z}
+            end
+            table.insert(lanes, {position = position, color = CpModernHud.LANE_COLORS[position], waypoints = points})
+        end
+    end
+    return lanes
+end
+
+--- The ends of a lane and where its rows start, in order: what makes the lane (a course saved and loaded again may
+--- have fewer waypoints on its straight rows, but these stay; up / down and lands on one field differ in them)
+local function getLaneKeyPoints(waypoints)
+    local points = {waypoints[1]}
+    for _, wp in ipairs(waypoints) do
+        if wp.isRowStart and wp:isRowStart() then
+            table.insert(points, wp)
+        end
+    end
+    table.insert(points, waypoints[#waypoints])
+    return points
+end
+
+--- Are the two courses copies of one course for several vehicles: the same name (what Courseplay's convoy goes by)
+--- and the same lanes?
+function CpModernHud.isSameTeamCourse(a, b)
+    if a == nil or b == nil or (a:getName() or "") ~= (b:getName() or "") then
+        return false
+    end
+    local n = a:getMultiTools()
+    if n < 2 or b:getMultiTools() ~= n or a.multiVehicleData == nil or b.multiVehicleData == nil then
+        return false
+    end
+    for _, position in ipairs(Course.MultiVehicleData.getAllowedPositions(n)) do
+        local wa, wb = a.multiVehicleData.waypoints[position], b.multiVehicleData.waypoints[position]
+        if wa == nil or wb == nil or #wa == 0 or #wb == 0 then
+            return false
+        end
+        local pa, pb = getLaneKeyPoints(wa), getLaneKeyPoints(wb)
+        if #pa ~= #pb then
+            return false
+        end
+        for i, p in ipairs(pa) do
+            local q = pb[i]
+            if (p.x - q.x) ^ 2 + (p.z - q.z) ^ 2 > 1 then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+--- The lane a vehicle with the course drives: its running job's (the course turns to that lane when the job starts),
+--- else the one its course is turned to
+local function getLaneOf(v, course)
+    if v.getIsCpFieldWorkActive and v:getIsCpFieldWorkActive() then
+        local job = v:getJob()
+        local parameters = job and job.getCpJobParameters and job:getCpJobParameters()
+        local position = parameters and parameters.laneOffset and parameters.laneOffset:getValue()
+        if position ~= nil and course.multiVehicleData.waypoints[position] then
+            return position
+        end
+    end
+    return course.multiVehicleData:getPosition()
+end
+
+--- The team of the vehicle's course for several vehicles: the farm's vehicles with a copy of it, each on its lane.
+--- {lanes = {{position, name, color, awayColor, vehicles}} left to right, laneOf = {[vehicle] = position}, members}
+--- with the vehicle itself; looked for once a second.
+function CpModernHud:getTeam(vehicle, course)
+    local now = g_time or 0
+    local c = self.teamCache
+    if c and c.vehicle == vehicle and c.course == course and c.waypoints == course:getAllWaypoints()
+            and now - c.time < CpModernHud.TEAM_INTERVAL_MS then
+        return c.team
+    end
+    local team = {lanes = {}, laneOf = {}, members = {}}
+    local byPosition = {}
+    for _, position in ipairs(getPositions(course)) do
+        local color = CpModernHud.LANE_COLORS[position] or CpModernHud.C.muted
+        local lane = {position = position, name = CpModernHud.getLaneName(position), color = color,
+                      awayColor = {color[1], color[2], color[3], 0.7}, vehicles = {}}
+        table.insert(team.lanes, lane)
+        byPosition[position] = lane
+    end
+    local function add(v, position)
+        local lane = byPosition[position]
+        if lane then
+            table.insert(lane.vehicles, v)
+            team.laneOf[v] = position
+            table.insert(team.members, v)
+        end
+    end
+    add(vehicle, getLaneOf(vehicle, course))
+    local farmId = vehicle:getOwnerFarmId()
+    for _, v in ipairs(g_currentMission.vehicleSystem.vehicles) do
+        if v ~= vehicle and v.rootNode and not v.isDeleted and v.getOwnerFarmId and v:getOwnerFarmId() == farmId
+                and v.hasCpCourse and v:hasCpCourse() and v.getFieldWorkCourse then
+            local other = v:getFieldWorkCourse()
+            if other and CpModernHud.isSameTeamCourse(course, other) then
+                add(v, getLaneOf(v, other))
+            end
+        end
+    end
+    self.teamCache = {vehicle = vehicle, course = course, waypoints = course:getAllWaypoints(), time = now, team = team}
+    return team
+end
+
+--- The farm's vehicles that can take a lane: Courseplay field work with a field implement, nothing driving them (no
+--- helper, no AutoDrive). {vehicle, distance, width, matches (the course's work width), lane (on the team: its lane),
+--- player (someone else sits in it)}, this vehicle first, then the nearest. Looked for once a second.
+function CpModernHud:getTeamCandidates(vehicle, course, team)
+    local now = g_time or 0
+    local c = self.candidatesCache
+    if c and c.team == team and now - c.time < CpModernHud.TEAM_INTERVAL_MS then
+        return c.list
+    end
+    local list = {}
+    local farmId = vehicle:getOwnerFarmId()
+    local vx, _, vz = getWorldTranslation(vehicle.rootNode)
+    local courseWidth = course:getWorkWidth() or 0
+    for _, v in ipairs(g_currentMission.vehicleSystem.vehicles) do
+        if v.rootNode and not v.isDeleted and (v.getRootVehicle == nil or v:getRootVehicle() == v)
+                and v.getOwnerFarmId and v:getOwnerFarmId() == farmId and v.setFieldWorkCourse
+                and v.getCanStartCpFieldWork and v.getCourseGeneratorSettings
+                and not v:getIsAIActive() and not isAutoDriveActive(v) and CpModernHud.pendingAutoDrive[v] == nil
+                and v:getCanStartCpFieldWork() then
+            local x, _, z = getWorldTranslation(v.rootNode)
+            local width = v:getCourseGeneratorSettings().workWidth:getValue() or 0
+            table.insert(list, {vehicle = v, distance = math.sqrt((x - vx) ^ 2 + (z - vz) ^ 2), width = width,
+                                matches = math.abs(width - courseWidth) <= CpModernHud.WIDTH_TOLERANCE,
+                                lane = team.laneOf[v],
+                                player = v ~= vehicle and v.getIsControlled ~= nil and v:getIsControlled() or false})
+        end
+    end
+    table.sort(list, function(a, b)
+        if (a.vehicle == vehicle) ~= (b.vehicle == vehicle) then
+            return a.vehicle == vehicle
+        end
+        return a.distance < b.distance
+    end)
+    self.candidatesCache = {team = team, time = now, list = list}
+    return list
+end
+
+--- The vehicle drives the course on that lane: a copy of it turned to the lane (Courseplay sends it to the server
+--- and the other players and sets the vehicle's lane offset from it), from its first waypoint, its Courseplay job set
+--- to field work.
+function CpModernHud.giveLane(target, course, position)
+    local copy = course:copy(target)
+    copy:setPosition(position)
+    target:setFieldWorkCourse(copy)
+    CpCourseManager.startNewCourseAtFirstWaypoint(target)
+    if target.cpIsHudFieldWorkJobSelected and not target:cpIsHudFieldWorkJobSelected() then
+        target:cpGetHudSelectedJobSetting():setValue(CpHud.hudSettings.FIELDWORK_SELECTED)
+    end
+end
+
+--- A vehicle for the lane. One of the team swaps lanes with the one there; another one takes it, and the one there
+--- leaves the team (its course cleared). This vehicle's own lane only swaps (the panel's vehicle keeps a lane).
+function CpModernHud:assignLane(vehicle, course, team, lane, target)
+    local from = team.laneOf[target]
+    if from == lane.position then
+        return
+    end
+    local occupant
+    for _, v in ipairs(lane.vehicles) do
+        if v ~= target then
+            occupant = v
+            break
+        end
+    end
+    if occupant == vehicle and from == nil then
+        return
+    end
+    CpModernHud.giveLane(target, course, lane.position)
+    if occupant and from ~= nil then
+        CpModernHud.giveLane(occupant, course, from)
+        self:showMessage(t("CP_cc_team_swapped", target:getName(), occupant:getName()), false)
+    elseif occupant then
+        occupant:resetCpCoursesFromGui()
+        self:showMessage(t("CP_cc_team_replaced", target:getName(), lane.name, occupant:getName()), false)
+    else
+        self:showMessage(t("CP_cc_team_given", target:getName(), lane.name), false)
+    end
+    self.teamCache, self.candidatesCache = nil, nil
+end
+
+--- Off the team: the vehicle's course cleared (not the panel's vehicle, not while something drives it)
+function CpModernHud:removeFromTeam(member)
+    member:resetCpCoursesFromGui()
+    self:showMessage(t("CP_cc_team_removed", member:getName()), false)
+    self.teamCache, self.candidatesCache = nil, nil
+end
+
+local function hasFreeLane(team)
+    for _, lane in ipairs(team.lanes) do
+        if #lane.vehicles == 0 then
+            return true
+        end
+    end
+    return false
+end
+
+--- Fill lanes: each free lane to the nearest free vehicle of the farm with the course's work width (not one someone
+--- else sits in)
+function CpModernHud:fillLanes(vehicle, course, team)
+    local candidates = self:getTeamCandidates(vehicle, course, team)
+    local used, given, last = {}, 0, nil
+    for _, lane in ipairs(team.lanes) do
+        if #lane.vehicles == 0 then
+            for _, c in ipairs(candidates) do
+                if not used[c] and c.lane == nil and c.matches and not c.player and c.vehicle ~= vehicle then
+                    used[c] = true
+                    CpModernHud.giveLane(c.vehicle, course, lane.position)
+                    given, last = given + 1, {vehicle = c.vehicle, lane = lane}
+                    break
+                end
+            end
+        end
+    end
+    if given == 1 then
+        self:showMessage(t("CP_cc_team_given", last.vehicle:getName(), last.lane.name), false)
+    elseif given > 1 then
+        self:showMessage(t("CP_cc_team_filled", given), false)
+    else
+        self:showMessage(t("CP_cc_team_noneFree", course:getWorkWidth() or 0), true)
+    end
+    self.teamCache, self.candidatesCache = nil, nil
+end
+
+--- Is a vehicle of the team driving (Courseplay), or on its way to the field to start there?
+local function isTeamDriving(team)
+    for _, v in ipairs(team.members) do
+        if (v.getIsCpActive and v:getIsCpActive()) or CpModernHud.pendingAutoDrive[v] then
+            return true
+        end
+    end
+    return false
+end
+
+--- A vehicle of the team that Start all would start: nothing drives it and it can work the course
+local function canStartMember(v)
+    return not v:getIsAIActive() and not isAutoDriveActive(v) and CpModernHud.pendingAutoDrive[v] == nil
+            and v.getCanStartCp ~= nil and v:getCanStartCp()
+end
+
+--- Start all: every vehicle of the team nothing drives, as Start does (away from the field AutoDrive takes it there
+--- first, and On arrival decides whether it starts there)
+function CpModernHud:startTeam(vehicle, info, team)
+    local started, sent, failed = 0, 0, {}
+    for _, v in ipairs(team.members) do
+        if not v:getIsAIActive() and not isAutoDriveActive(v) and CpModernHud.pendingAutoDrive[v] == nil then
+            if canStartMember(v) then
+                -- (Courseplay starts the job its hud has selected)
+                if v.cpIsHudFieldWorkJobSelected and not v:cpIsHudFieldWorkJobSelected() then
+                    v:cpGetHudSelectedJobSetting():setValue(CpHud.hudSettings.FIELDWORK_SELECTED)
+                end
+                local marker = getAutoDrive(v) ~= nil and not self:isAtField(v, info) and self:findMarker(info) or nil
+                if marker and CpModernHud.sendWithAutoDrive(v, marker, CpModernHud.startOnArrival, info) then
+                    sent = sent + 1
+                else
+                    v:cpStartStopDriver(true)
+                    started = started + 1
+                end
+            else
+                table.insert(failed, v:getName())
+            end
+        end
+    end
+    local text = t("CP_cc_team_started", started, sent)
+    if #failed > 0 then
+        text = text .. " " .. t("CP_cc_team_notStarted", table.concat(failed, ", "))
+    end
+    self:showMessage(text, #failed > 0)
+end
+
+--- Stop all: the team's Courseplay drivers, and AutoDrive taking one to the field to start there
+function CpModernHud:stopTeam(team)
+    for _, v in ipairs(team.members) do
+        if v.getIsCpActive and v:getIsCpActive() then
+            v:cpStartStopDriver(true)
+        elseif CpModernHud.pendingAutoDrive[v] then
+            CpModernHud.pendingAutoDrive[v] = nil
+            if isAutoDriveActive(v) and FS25_AutoDrive and FS25_AutoDrive.ADInputManager then
+                FS25_AutoDrive.ADInputManager:onInputCall(v, "input_start_stop")
+            end
+        end
+    end
+end
+
+--- How many vehicles work the field together (Courseplay's multi tool setting), as a setting row: "1 (alone)",
+--- "3 together"
+function CpModernHud:getTeamSizeRow(vehicle)
+    local setting = vehicle:getCourseGeneratorSettings().multiTools
+    local function text(n)
+        return n == 1 and t("CP_cc_team_alone") or t("CP_cc_team_together", n)
+    end
+    local row = self:settingRow(setting, {label = t("CP_cc_team_size"), value = text(setting:getValue())})
+    if row.options then
+        row.options = {}
+        for _, value in ipairs(setting.values) do
+            table.insert(row.options, text(value))
+        end
+    end
+    return row
+end
+
+--- The convoy distance (how far each one stays behind the one in front on the same course, a Courseplay vehicle
+--- setting) as a row: a change goes to every vehicle of the team
+function CpModernHud:getConvoyRow(vehicle, team)
+    local setting = vehicle:getCpSettings().convoyDistance
+    local row = self:settingRow(setting, {live = true})
+    local function spread()
+        local value = setting:getValue()
+        for _, v in ipairs(team.members) do
+            local other = v ~= vehicle and v.getCpSettings and v:getCpSettings().convoyDistance
+            if other and other:getValue() ~= value then
+                other:setFloatValue(value)
+            end
+        end
+    end
+    for _, name in ipairs({"dec", "inc"}) do
+        local fn = row[name]
+        if fn then
+            row[name] = function()
+                fn()
+                spread()
+            end
+        end
+    end
+    if row.select then
+        local select = row.select
+        row.select = function(ix)
+            select(ix)
+            spread()
+        end
+    end
+    return row
+end
+
+--- The team's settings: the rows' pattern (lands too: a land is that many passes of the whole team), the same turn
+--- width for all of them, and with a team course the convoy distance
+function CpModernHud:getTeamRows(vehicle, team, wanted)
+    local generator = vehicle:getCourseGeneratorSettings()
+    local rows = {}
+    self:addSettingRows(rows, {generator.centerMode})
+    local rowsPerLand = generator.rowsPerLand
+    if rowsPerLand and rowsPerLand:getIsVisible() then
+        local n = rowsPerLand:getValue()
+        local landWidth = math.floor(n * wanted * generator.workWidth:getValue() + 0.5)
+        table.insert(rows, self:settingRow(rowsPerLand, {value = string.format("%d · %d m", n, landWidth)}))
+    end
+    self:addSettingRows(rows, {generator.useSameTurnWidth})
+    if team and vehicle:getCpSettings().convoyDistance then
+        table.insert(rows, self:getConvoyRow(vehicle, team))
+    end
+    return rows
+end
+
+--- The team on the map (each in its lane's color) and the other helpers on the field
+function CpModernHud:getTeamArrows(vehicle, info, team)
+    local list, seen = {}, {}
+    for _, lane in ipairs(team.lanes) do
+        for _, v in ipairs(lane.vehicles) do
+            if v ~= vehicle and not seen[v] then
+                seen[v] = true
+                table.insert(list, {vehicle = v, color = lane.color, awayColor = lane.awayColor})
+            end
+        end
+    end
+    for _, o in ipairs(self:getOthers(vehicle, info.othersOutline, info.othersMargin)) do
+        if not seen[o.vehicle] then
+            table.insert(list, o)
+        end
+    end
+    return list
+end
+
+--- The lanes, left to right: its color and name, the vehicle on it and what it does (a work width of its own in the
+--- warning color); a click picks the vehicle for it (not while that one drives). Returns the new top.
+function CpModernHud:drawLanes(x, cy, vehicle, course, team, laneH)
+    local C = CpModernHud.C
+    local m = self:metrics()
+    local smallSize = m.smallSize
+    local rowX, rowW = x + m.pad, m.width - 2 * m.pad
+    local laneX, laneW = rowX + self:w(18), self:w(76)
+    local vehicleX = laneX + laneW
+    local courseWidth = course:getWorkWidth() or 0
+    cy = cy - self:h(4)
+    for _, lane in ipairs(team.lanes) do
+        cy = cy - laneH
+        local first = lane.vehicles[1]
+        local busy = first ~= nil and (first:getIsAIActive() or isAutoDriveActive(first)
+                or CpModernHud.pendingAutoDrive[first] ~= nil)
+        local isOwn = first == vehicle
+        local hover = not busy and self:isHover(rowX, cy, rowW, laneH)
+        if isOwn or hover then
+            Draw.roundRect(rowX, cy + self:h(1), rowW, laneH - self:h(2), m.smallRadius, hover and C.hover or C.surface)
+        end
+        Draw.disc(rowX + self:w(9), cy + laneH / 2, self:h(4), lane.color)
+        self:textIn(laneX, cy, laneH, smallSize, Draw.fit(lane.name, smallSize, laneW - self:w(6)), C.muted)
+        local right, rightColor
+        if first == nil then
+            right, rightColor = t("CP_cc_team_choose"), hover and C.accentHover or C.accent
+        else
+            local width = first.getCourseGeneratorSettings and first:getCourseGeneratorSettings().workWidth:getValue()
+            if not busy and width and math.abs(width - courseWidth) > CpModernHud.WIDTH_TOLERANCE then
+                right, rightColor = t("CP_cc_team_width", width), C.warn
+            else
+                right, rightColor = self:getFleetStatus(first)
+                if rightColor == C.text then
+                    rightColor = C.muted
+                end
+            end
+        end
+        local rightW = math.min(Draw.textWidth(smallSize, right), rowW * 0.38)
+        self:textIn(rowX + rowW - self:w(8), cy, laneH, smallSize, Draw.fit(right, smallSize, rightW), rightColor,
+                RenderText.ALIGN_RIGHT)
+        local name, nameColor = t("CP_cc_lane_free"), C.muted
+        if first then
+            name = first:getName()
+            if isOwn then
+                name = name .. " " .. t("CP_cc_fleet_you")
+            end
+            if #lane.vehicles > 1 then
+                -- two on one lane drive the same strip
+                name = name .. string.format(" +%d", #lane.vehicles - 1)
+            end
+            nameColor = (#lane.vehicles > 1 and C.warn) or (hover and C.accentHover) or C.text
+        end
+        self:textIn(vehicleX, cy, laneH, smallSize,
+                Draw.fit(name, smallSize, rowX + rowW - rightW - self:w(16) - vehicleX, true), nameColor, nil, true)
+        if not busy then
+            self:addElement(rowX, cy, rowW, laneH, function()
+                self.lanePicking, self.pickScroll, self.dropdown = lane.position, 0, nil
+            end)
+        end
+    end
+    return cy
+end
+
+--- Picking the vehicle for a lane, in the map's place: the farm's vehicles that can take it (one of the team swaps
+--- lanes with the one there), or the one there off the team; Cancel.
+function CpModernHud:drawLanePicker(vehicle, course, team, lane, plotX, plotY, plotW, plotH)
+    local C = CpModernHud.C
+    local m = self:metrics()
+    local smallSize = m.smallSize
+    local titleH, rowH, bh = self:h(26), self:h(24), self:h(26)
+    local occupant = lane.vehicles[1]
+    local entries = {}
+    if occupant and occupant ~= vehicle then
+        table.insert(entries, {label = t("CP_cc_team_remove", occupant:getName()), color = C.danger, right = "",
+                               action = function()
+                                   self:removeFromTeam(occupant)
+                               end})
+    end
+    for _, c in ipairs(self:getTeamCandidates(vehicle, course, team)) do
+        -- (not the one on the lane; this vehicle's own lane only swaps with one of the team)
+        if c.lane ~= lane.position and not (occupant == vehicle and c.lane == nil) then
+            local notes = {}
+            if c.lane ~= nil then
+                table.insert(notes, t("CP_cc_team_onLane", CpModernHud.getLaneName(c.lane)))
+            elseif c.vehicle ~= vehicle then
+                table.insert(notes, distanceText(c.distance))
+            end
+            if c.player then
+                table.insert(notes, t("CP_cc_team_player"))
+            end
+            if not c.matches then
+                table.insert(notes, t("CP_cc_team_width", c.width))
+            end
+            local name = c.vehicle:getName()
+            if c.vehicle == vehicle then
+                name = name .. " " .. t("CP_cc_fleet_you")
+            end
+            local target = c.vehicle
+            table.insert(entries, {label = name, right = table.concat(notes, " · "),
+                                   rightColor = (not c.matches or c.player) and C.warn or C.muted,
+                                   action = function()
+                                       self:assignLane(vehicle, course, team, lane, target)
+                                   end})
+        end
+    end
+    local function close()
+        self.lanePicking = nil
+    end
+    local title = #entries > 0 and t("CP_cc_team_pick", lane.name) or t("CP_cc_team_none")
+    local listTop = plotY + plotH - self:h(6) - titleH
+    self:textIn(plotX + plotW / 2, listTop, titleH, m.textSize, Draw.fit(title, m.textSize, plotW - self:w(16)), C.text,
+            RenderText.ALIGN_CENTER)
+    local listBottom = plotY + self:h(8) + bh + self:h(6)
+    local shown = math.max(0, math.min(#entries, CpModernHud.PICK_ROWS, math.floor((listTop - listBottom) / rowH)))
+    local maxScroll = math.max(0, #entries - shown)
+    self.pickScroll = math.max(0, math.min(self.pickScroll or 0, maxScroll))
+    local rowX, rowW = plotX + self:w(8), plotW - self:w(16)
+    local cy = listTop
+    for k = 1, shown do
+        local e = entries[self.pickScroll + k]
+        cy = cy - rowH
+        local hover = self:isHover(rowX, cy, rowW, rowH)
+        if hover then
+            Draw.roundRect(rowX, cy, rowW, rowH, m.smallRadius, C.hover)
+        end
+        local rightW = math.min(Draw.textWidth(smallSize, e.right), rowW * 0.5)
+        if e.right ~= "" then
+            self:textIn(rowX + rowW - self:w(8), cy, rowH, smallSize, Draw.fit(e.right, smallSize, rightW),
+                    e.rightColor or C.muted, RenderText.ALIGN_RIGHT)
+        end
+        self:textIn(rowX + self:w(8), cy, rowH, smallSize, Draw.fit(e.label, smallSize, rowW - rightW - self:w(24)),
+                e.color or (hover and C.accentHover or C.text))
+        self:addElement(rowX, cy, rowW, rowH, function()
+            self.lanePicking = nil
+            e.action()
+        end)
+    end
+    if maxScroll > 0 then
+        self:addWheelElement(rowX, cy, rowW, listTop - cy, function(dir)
+            self.pickScroll = math.max(0, math.min(maxScroll, (self.pickScroll or 0) - dir))
+        end)
+    end
+    local bw = plotW * 0.4
+    self:button(plotX + (plotW - bw) / 2, plotY + self:h(8), bw, bh, t("CP_cc_btn_cancel"), C.chip, C.hover, C.text,
+            close, smallSize)
+    self:setKey("cancel", t("CP_cc_btn_cancel"), close)
+    self:setKey("back", t("CP_cc_btn_cancel"), close)
+end
+
+function CpModernHud:drawTeam()
+    local vehicle = self.vehicle
+    local C = CpModernHud.C
+    local m = self:metrics()
+    local pad, padY, rowH, width = m.pad, m.padY, m.rowH, m.width
+    local textSize, smallSize = m.textSize, m.smallSize
+    local sizeSetting = vehicle:getCourseGeneratorSettings().multiTools
+    local fieldWork = vehicle:cpIsHudFieldWorkJobSelected()
+    local course = fieldWork and vehicle:hasCpCourse() and vehicle:getFieldWorkCourse() or nil
+    local courseSize = course and course:getMultiTools() or 1
+    local isTeam = course ~= nil and courseSize > 1 and course.multiVehicleData ~= nil
+    local editable = not vehicle:getIsAIActive()
+    local info = isTeam and self:getCourseInfo(vehicle, course) or nil
+    local team = isTeam and self:getTeam(vehicle, course) or nil
+    local picking
+    for _, lane in ipairs(team and team.lanes or {}) do
+        if lane.position == self.lanePicking then
+            picking = lane
+        end
+    end
+    if picking == nil then
+        self.lanePicking = nil
+    end
+    local wanted = sizeSetting:getValue()
+    -- the settings changed since the course was made: a new course for the team
+    local changed = isTeam and not vehicle:getIsCpActive()
+            and (wanted ~= courseSize or self:haveSettingsChanged(vehicle, course))
+    local rows = fieldWork and self:getTeamRows(vehicle, team, wanted) or {}
+
+    local sizeH = self:h(34)
+    local mapShown = isTeam and (CpModernHud.showMap or picking ~= nil)
+    local plotH = (mapShown and self:h(CpModernHud.PLOT)) or (isTeam and 0) or self:h(110)
+    local summaryH = isTeam and self:h(26) or 0
+    local warnH = changed and self:h(22) or 0
+    local laneH = self:h(CpModernHud.LANE_ROW)
+    local lanesH = isTeam and (#team.lanes * laneH + self:h(4)) or 0
+    local rowsH = #rows > 0 and (self:shownRows(rows, CpModernHud.TEAM_ROWS) * rowH + padY * 0.5) or 0
+    local buttonsH = self:h(44)
+    local messageH = self:messageHeight()
+    local contentH = sizeH + plotH + summaryH + warnH + lanesH + rowsH + padY * 0.5 + buttonsH + messageH
+
+    local statusText, statusColor = self:getStatus(vehicle, self.status)
+    local x, cy = self:drawFrame(m, contentH, vehicle:getName(), statusText, statusColor)
+
+    -- how many: the next course is made for that many vehicles
+    cy = self:drawSettingSwitch(x, cy, sizeH, t("CP_cc_team_size"), sizeSetting, editable and fieldWork, self:w(210))
+
+    local plotX, plotW = x + pad, width - 2 * pad
+    if not isTeam then
+        -- no course for several vehicles: what to do for one
+        cy = cy - plotH
+        Draw.roundRect(plotX, cy, plotW, plotH, m.smallRadius, C.surface)
+        local hint
+        if not fieldWork then
+            hint = t("CP_cc_team_hint_noFieldwork")
+        elseif wanted < 2 then
+            hint = t("CP_cc_team_hint_alone")
+        elseif course then
+            hint = t("CP_cc_team_hint_remake", wanted)
+        else
+            hint = t("CP_cc_team_hint_make", wanted)
+        end
+        local textW = plotW - 2 * pad
+        local textH = math.min(5, self:countLines(hint, textSize, textW)) * textSize * 1.4
+        self:textLines(plotX + plotW / 2, cy + (plotH - textH) / 2, textH, textSize, hint, textW, C.muted, 5, true)
+    else
+        if mapShown then
+            cy = cy - plotH
+            Draw.roundRect(plotX, cy, plotW, plotH, m.smallRadius, C.surface)
+            if picking then
+                self:drawLanePicker(vehicle, course, team, picking, plotX, cy, plotW, plotH)
+            else
+                local status = self.status
+                local progressIx = vehicle:getIsCpActive() and status and status.currentWaypointIx or 0
+                self:drawCoursePlot(vehicle, info, plotX, cy, plotW, plotH, progressIx,
+                        self:getTeamArrows(vehicle, info, team))
+            end
+        end
+        -- the team's size and width; the map shown or not
+        cy = cy - summaryH
+        local mapW = self:drawMapSwitch(x + width - pad, cy, summaryH)
+        local laneWidth = course:getWorkWidth() or 0
+        self:textIn(x + pad, cy, summaryH, smallSize, Draw.fit(t("CP_cc_team_summary", courseSize, laneWidth,
+                laneWidth * courseSize), smallSize, width - 2 * pad - mapW - self:w(8)), C.muted)
+        if warnH > 0 then
+            cy = cy - warnH
+            local warning = wanted ~= courseSize and t("CP_cc_team_otherSize", courseSize, wanted)
+                    or t("CP_cc_team_changed")
+            self:textIn(x + pad, cy, warnH, smallSize, Draw.fit(warning, smallSize, width - 2 * pad), C.warn)
+        end
+        cy = self:drawLanes(x, cy, vehicle, course, team, laneH)
+    end
+    -- the pattern (lands...), the same turn width, the convoy distance
+    if rowsH > 0 then
+        cy = self:drawSettingRows(x, cy - padY * 0.5, rows, editable, CpModernHud.TEAM_ROWS)
+    end
+
+    -- buttons: a course for the team; with one: Fill lanes (New course after the number changed) and Start / Stop all
+    cy = cy - padY * 0.5 - buttonsH
+    local gap = self:w(10)
+    local fullW = width - 2 * pad
+    local half = (fullW - gap) / 2
+    local canGenerate = editable and fieldWork and not self:isGenerating(vehicle) and vehicle:getCanStartCpFieldWork()
+    local function generate()
+        self:generateCourse(vehicle)
+    end
+    if not isTeam then
+        local label = t(course and "CP_cc_btn_newCourse" or "CP_cc_btn_makeCourse")
+        local onClick = canGenerate and wanted > 1 and generate or nil
+        self:button(x + pad, cy, fullW, buttonsH, label, onClick and C.accent or C.pill, C.accentHover,
+                onClick and C.white or C.muted, onClick)
+        if onClick then
+            self:setKey("accept", label, onClick)
+        end
+    else
+        local leftLabel, leftClick, highlighted
+        if changed then
+            leftLabel, leftClick, highlighted = t("CP_cc_btn_newCourse"), canGenerate and generate or nil, true
+        else
+            leftLabel = t("CP_cc_btn_fill")
+            leftClick = hasFreeLane(team) and function()
+                self:fillLanes(vehicle, course, team)
+            end or nil
+        end
+        self:button(x + pad, cy, half, buttonsH, leftLabel, (highlighted and leftClick) and C.accent or C.surface,
+                highlighted and C.accentHover or C.hover, leftClick and (highlighted and C.white or C.text) or C.muted,
+                leftClick)
+        if leftClick then
+            self:setKey("extra2", leftLabel, leftClick)
+        end
+        local rightX = x + pad + half + gap
+        if isTeamDriving(team) then
+            local label = t("CP_cc_btn_stopAll")
+            local function stop()
+                self:stopTeam(team)
+            end
+            self:button(rightX, cy, half, buttonsH, label, C.danger, C.dangerHover, C.white, stop)
+            self:setKey("accept", label, stop)
+        else
+            local canStart = false
+            for _, v in ipairs(team.members) do
+                canStart = canStart or canStartMember(v)
+            end
+            local label = t("CP_cc_btn_startAll")
+            local onClick = canStart and function()
+                self:startTeam(vehicle, info, team)
+            end or nil
+            self:button(rightX, cy, half, buttonsH, label, onClick and C.accent or C.pill, C.accentHover,
+                    onClick and C.white or C.muted, onClick)
+            if onClick then
+                self:setKey("accept", label, onClick)
+            end
+        end
+    end
+    self:drawMessage(x, cy, messageH)
+end
+
+------------------------------------------------------------------------------------------------------------------------
 --- The saved courses: Courseplay's course storage (folders with courses, on this PC), with Load, Go, Rename and
 --- Delete for a course; Save stores the vehicle's course. Everything through Courseplay's own course manager
 --- functions, its full menu (move, copy, the editor) stays a click away.
@@ -3234,6 +3981,7 @@ function CpModernHud:showView(view)
     CpModernHud.view = view
     self.dropdown, self.confirmDelete, self.savedScroll, self.savedCache, self.rowScroll = nil, nil, 0, nil, 0
     self.keyRow, self.savedHighlight, self.fleetScroll, self.callingTruck, self.peek = nil, nil, 0, nil, nil
+    self.lanePicking, self.pickScroll = nil, 0
     if view == CpModernHud.VIEW_SAVED and g_Courseplay.courseStorage then
         -- (what was saved or deleted meanwhile, also by Courseplay's menu)
         g_Courseplay.courseStorage:refresh()
@@ -3792,7 +4540,7 @@ function CpModernHud:wantsKeys()
     return self.isOpen and g_inputBinding:getShowMouseCursor() and CpUtil.getCurrentVehicle() == self.vehicle
             and not self.vehicle.isDeleted
             and (self:getIsHovered() or self.dropdown ~= nil or self.confirmClear ~= nil or self.confirmDelete ~= nil
-                 or self.callingTruck ~= nil)
+                 or self.callingTruck ~= nil or self.lanePicking ~= nil)
 end
 
 function CpModernHud:hasKeys()

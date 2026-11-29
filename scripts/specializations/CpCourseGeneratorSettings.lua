@@ -125,7 +125,9 @@ function CpCourseGeneratorSettings:onUpdate(savegame)
     CpCourseGeneratorSettings.applyAutomaticHeadlands(self)
 end
 
---- Automatic headlands: as many as make up the headland width with the work width (at least one).
+--- Automatic headlands: as many as make up the headland width with the work width (at least one). A course for
+--- several vehicles (multi tool) has that many for each vehicle, side by side (the generator makes vehicles times
+--- the number), so the width is shared by all of them.
 ---@return number
 function CpCourseGeneratorSettings:getAutomaticNumberOfHeadlands()
     local spec = CpCourseGeneratorSettings.getSpec(self)
@@ -133,7 +135,8 @@ function CpCourseGeneratorSettings:getAutomaticNumberOfHeadlands()
     if workWidth == nil or workWidth <= 0 then
         return spec.numberOfHeadlands:getValue()
     end
-    return math.max(1, math.min(40, math.ceil(spec.headlandWidth:getValue() / workWidth - 0.001)))
+    local vehicles = spec.multiTools and spec.multiTools:getValue() or 1
+    return math.max(1, math.min(40, math.ceil(spec.headlandWidth:getValue() / (workWidth * vehicles) - 0.001)))
 end
 
 --- With automatic headlands, sets the number of headlands from the headland width. Every side computes the same

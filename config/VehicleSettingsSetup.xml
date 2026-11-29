@@ -150,7 +150,7 @@
 	
 	<SettingSubTitle title="multitool" isVisible="hasMultiToolCourse">
 		<!--Convoy Distance-->
-		<Setting classType="AIParameterSettingList" name="convoyDistance" min="40" max="400" default ="75" unit="2" isExpertModeOnly="true"/>
+		<Setting classType="AIParameterSettingList" name="convoyDistance" min="40" max="400" default ="75" unit="2"/>
 	</SettingSubTitle>
 
 	<SettingSubTitle title="speed" isExpertModeOnly="true">

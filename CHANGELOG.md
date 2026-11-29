@@ -3,6 +3,22 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.8
+
+- **Team tab**: several vehicles work one field together, side by side, each on its own lane
+  (Courseplay's multi-tool course, no expert mode needed any more). Set how many (2 to 5) and make
+  the course, then give every lane a vehicle: **Fill lanes** takes the nearest free vehicles of the
+  farm with the same work width, or click a lane to choose one (a vehicle already on the team swaps
+  lanes). **Start all** / **Stop all**, and one convoy distance for the whole team.
+- Lands work with a team too: the Team tab has the field center pattern, and *Rows per land* shows
+  how wide a land is (it counts passes of the whole team: 6 rows with two 12 m vehicles is 144 m).
+- The course map shows the other vehicles' lanes in their lane's color, under this vehicle's own.
+- Course tab: a *Vehicles* row under the work width.
+- Automatic headlands share the headland width among the team: 40 m with two 12 m vehicles is now
+  2 headlands each (48 m), not 4 each (96 m).
+- Field margin, multiple tools, switching lanes and convoy distance no longer need expert mode. In
+  single player the panel's Field margin did nothing without expert mode (Courseplay used its default).
+
 ## 8.1.0.3-cc.7
 
 - The author now shows as **DTM Mods, Fennell** in the mod list, with credit to the Courseplay.devTeam, who made the original mod.

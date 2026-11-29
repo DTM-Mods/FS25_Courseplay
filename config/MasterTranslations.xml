@@ -3906,4 +3906,150 @@ TPS extension
 			<Text language="en"><![CDATA[Neighbouring rows in the middle of the field overlap by this much of the work width, so a little drift leaves no unworked strips between them (wide or towed implements, slopes). 0 %: rows exactly one work width apart. Headland passes have their own overlap. Make a new course after changing it.]]></Text>
 		</Translation>
 	</Category>
+	<Category name="CourseCorrectTeam">
+		<Translation name="CP_cc_tab_team">
+			<Text language="de"><![CDATA[Team]]></Text>
+			<Text language="en"><![CDATA[Team]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_size">
+			<Text language="de"><![CDATA[Fahrzeuge]]></Text>
+			<Text language="en"><![CDATA[Vehicles]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_alone">
+			<Text language="de"><![CDATA[1 (allein)]]></Text>
+			<Text language="en"><![CDATA[1 (alone)]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_together">
+			<Text language="de"><![CDATA[%d zusammen]]></Text>
+			<Text language="en"><![CDATA[%d together]]></Text>
+		</Translation>
+		<Translation name="CP_cc_headlands_autoTeam">
+			<Text language="de"><![CDATA[auto · %d m (je %d)]]></Text>
+			<Text language="en"><![CDATA[auto · %d m (%d each)]]></Text>
+		</Translation>
+		<Translation name="CP_cc_lane_outerLeft">
+			<Text language="de"><![CDATA[Ganz links]]></Text>
+			<Text language="en"><![CDATA[Outer left]]></Text>
+		</Translation>
+		<Translation name="CP_cc_lane_left">
+			<Text language="de"><![CDATA[Links]]></Text>
+			<Text language="en"><![CDATA[Left]]></Text>
+		</Translation>
+		<Translation name="CP_cc_lane_middle">
+			<Text language="de"><![CDATA[Mitte]]></Text>
+			<Text language="en"><![CDATA[Middle]]></Text>
+		</Translation>
+		<Translation name="CP_cc_lane_right">
+			<Text language="de"><![CDATA[Rechts]]></Text>
+			<Text language="en"><![CDATA[Right]]></Text>
+		</Translation>
+		<Translation name="CP_cc_lane_outerRight">
+			<Text language="de"><![CDATA[Ganz rechts]]></Text>
+			<Text language="en"><![CDATA[Outer right]]></Text>
+		</Translation>
+		<Translation name="CP_cc_lane_free">
+			<Text language="de"><![CDATA[frei]]></Text>
+			<Text language="en"><![CDATA[free]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_choose">
+			<Text language="de"><![CDATA[wählen]]></Text>
+			<Text language="en"><![CDATA[choose]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_width">
+			<Text language="de"><![CDATA[%.1f m breit]]></Text>
+			<Text language="en"><![CDATA[%.1f m wide]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_summary">
+			<Text language="de"><![CDATA[%d Fahrzeuge · je %.1f m · zusammen %.1f m]]></Text>
+			<Text language="en"><![CDATA[%d vehicles · %.1f m each · %.1f m together]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_otherSize">
+			<Text language="de"><![CDATA[Der Kurs ist für %d Fahrzeuge, eingestellt sind %d: neuen Kurs erstellen.]]></Text>
+			<Text language="en"><![CDATA[The course is for %d vehicles, %d are set: make a new course.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_hint_noFieldwork">
+			<Text language="de"><![CDATA[Teams fahren Feldkurse: wähle Feldarbeit im Kurs-Tab.]]></Text>
+			<Text language="en"><![CDATA[Teams work field courses: choose Field work on the Course tab.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_hint_alone">
+			<Text language="de"><![CDATA[Mehrere Fahrzeuge können dieses Feld zusammen bearbeiten, nebeneinander, jedes auf seiner eigenen Spur (auch in Beeten). Stelle oben ein, wie viele, und erstelle dann einen Kurs für alle.]]></Text>
+			<Text language="en"><![CDATA[Several vehicles can work this field together, side by side, each on its own lane (in lands too). Set how many above, then make a course for all of them.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_hint_make">
+			<Text language="de"><![CDATA[Erstelle einen Kurs für %d Fahrzeuge: eine Spur für jedes, nebeneinander.]]></Text>
+			<Text language="en"><![CDATA[Make a course for %d vehicles: one lane for each, side by side.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_hint_remake">
+			<Text language="de"><![CDATA[Dieser Kurs ist für ein Fahrzeug. Erstelle einen neuen für %d: eine Spur für jedes, nebeneinander.]]></Text>
+			<Text language="en"><![CDATA[This course is for one vehicle. Make a new one for %d: one lane for each, side by side.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_pick">
+			<Text language="de"><![CDATA[Spur %s: welches Fahrzeug?]]></Text>
+			<Text language="en"><![CDATA[%s lane: which vehicle?]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_none">
+			<Text language="de"><![CDATA[Kein Fahrzeug des Hofs kann diese Spur übernehmen (eins mit Feldgerät, das gerade niemand fährt).]]></Text>
+			<Text language="en"><![CDATA[No vehicle of the farm can take this lane (one with a field implement that nothing drives).]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_remove">
+			<Text language="de"><![CDATA[%s aus dem Team nehmen]]></Text>
+			<Text language="en"><![CDATA[Take %s off the team]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_onLane">
+			<Text language="de"><![CDATA[jetzt %s]]></Text>
+			<Text language="en"><![CDATA[now %s]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_player">
+			<Text language="de"><![CDATA[ein Spieler sitzt drin]]></Text>
+			<Text language="en"><![CDATA[a player is in it]]></Text>
+		</Translation>
+		<Translation name="CP_cc_btn_fill">
+			<Text language="de"><![CDATA[Spuren besetzen]]></Text>
+			<Text language="en"><![CDATA[Fill lanes]]></Text>
+		</Translation>
+		<Translation name="CP_cc_btn_startAll">
+			<Text language="de"><![CDATA[Alle starten]]></Text>
+			<Text language="en"><![CDATA[Start all]]></Text>
+		</Translation>
+		<Translation name="CP_cc_btn_stopAll">
+			<Text language="de"><![CDATA[Alle stoppen]]></Text>
+			<Text language="en"><![CDATA[Stop all]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_given">
+			<Text language="de"><![CDATA[%s fährt Spur %s.]]></Text>
+			<Text language="en"><![CDATA[%s drives lane %s.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_swapped">
+			<Text language="de"><![CDATA[%s und %s haben die Spuren getauscht.]]></Text>
+			<Text language="en"><![CDATA[%s and %s swapped lanes.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_replaced">
+			<Text language="de"><![CDATA[%s fährt Spur %s. %s ist aus dem Team, sein Kurs ist gelöscht.]]></Text>
+			<Text language="en"><![CDATA[%s drives lane %s. %s is off the team, its course cleared.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_removed">
+			<Text language="de"><![CDATA[%s ist aus dem Team, sein Kurs ist gelöscht.]]></Text>
+			<Text language="en"><![CDATA[%s is off the team, its course cleared.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_filled">
+			<Text language="de"><![CDATA[Spuren an %d Fahrzeuge vergeben.]]></Text>
+			<Text language="en"><![CDATA[Lanes given to %d vehicles.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_noneFree">
+			<Text language="de"><![CDATA[Kein freies Fahrzeug mit %.1f-m-Gerät auf dem Hof.]]></Text>
+			<Text language="en"><![CDATA[No free vehicle with a %.1f m implement on the farm.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_started">
+			<Text language="de"><![CDATA[Gestartet: %d. Mit AutoDrive unterwegs: %d.]]></Text>
+			<Text language="en"><![CDATA[Started: %d. On the way with AutoDrive: %d.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_notStarted">
+			<Text language="de"><![CDATA[Kann nicht starten: %s.]]></Text>
+			<Text language="en"><![CDATA[Can't start: %s.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_team_changed">
+			<Text language="de"><![CDATA[Einstellungen geändert: neuen Kurs erstellen.]]></Text>
+			<Text language="en"><![CDATA[Settings changed: make a new course.]]></Text>
+		</Translation>
+	</Category>
 </Translations>

@@ -1266,6 +1266,42 @@ Ahora su selección debería verse similar a la imagen.
     <text name="CP_cc_saved_scanning" text="Reading the courses..."/>
     <text name="CP_cc_saved_field" text="Field %d"/>
     <text name="CP_cc_saved_widthDiffers" text="Loaded. The course is %.1f m wide, the implement %.1f m."/>
+    <text name="CP_cc_tab_team" text="Team"/>
+    <text name="CP_cc_team_size" text="Vehicles"/>
+    <text name="CP_cc_team_alone" text="1 (alone)"/>
+    <text name="CP_cc_team_together" text="%d together"/>
+    <text name="CP_cc_headlands_autoTeam" text="auto · %d m (%d each)"/>
+    <text name="CP_cc_lane_outerLeft" text="Outer left"/>
+    <text name="CP_cc_lane_left" text="Left"/>
+    <text name="CP_cc_lane_middle" text="Middle"/>
+    <text name="CP_cc_lane_right" text="Right"/>
+    <text name="CP_cc_lane_outerRight" text="Outer right"/>
+    <text name="CP_cc_lane_free" text="free"/>
+    <text name="CP_cc_team_choose" text="choose"/>
+    <text name="CP_cc_team_width" text="%.1f m wide"/>
+    <text name="CP_cc_team_summary" text="%d vehicles · %.1f m each · %.1f m together"/>
+    <text name="CP_cc_team_otherSize" text="The course is for %d vehicles, %d are set: make a new course."/>
+    <text name="CP_cc_team_hint_noFieldwork" text="Teams work field courses: choose Field work on the Course tab."/>
+    <text name="CP_cc_team_hint_alone" text="Several vehicles can work this field together, side by side, each on its own lane (in lands too). Set how many above, then make a course for all of them."/>
+    <text name="CP_cc_team_hint_make" text="Make a course for %d vehicles: one lane for each, side by side."/>
+    <text name="CP_cc_team_hint_remake" text="This course is for one vehicle. Make a new one for %d: one lane for each, side by side."/>
+    <text name="CP_cc_team_pick" text="%s lane: which vehicle?"/>
+    <text name="CP_cc_team_none" text="No vehicle of the farm can take this lane (one with a field implement that nothing drives)."/>
+    <text name="CP_cc_team_remove" text="Take %s off the team"/>
+    <text name="CP_cc_team_onLane" text="now %s"/>
+    <text name="CP_cc_team_player" text="a player is in it"/>
+    <text name="CP_cc_btn_fill" text="Fill lanes"/>
+    <text name="CP_cc_btn_startAll" text="Start all"/>
+    <text name="CP_cc_btn_stopAll" text="Stop all"/>
+    <text name="CP_cc_team_given" text="%s drives lane %s."/>
+    <text name="CP_cc_team_swapped" text="%s and %s swapped lanes."/>
+    <text name="CP_cc_team_replaced" text="%s drives lane %s. %s is off the team, its course cleared."/>
+    <text name="CP_cc_team_removed" text="%s is off the team, its course cleared."/>
+    <text name="CP_cc_team_filled" text="Lanes given to %d vehicles."/>
+    <text name="CP_cc_team_noneFree" text="No free vehicle with a %.1f m implement on the farm."/>
+    <text name="CP_cc_team_started" text="Started: %d. On the way with AutoDrive: %d."/>
+    <text name="CP_cc_team_notStarted" text="Can't start: %s."/>
+    <text name="CP_cc_team_changed" text="Settings changed: make a new course."/>
     <text name="CP_vehicle_setting_keepImplementsRunning_title" text="When lifted"/>
     <text name="CP_vehicle_setting_keepImplementsRunning_tooltip" text="In turns the implements are lifted. Switch off: the game switches them off too. Keep running: what was running stays on until it is lowered again, no spinning down and up (mowers, forage harvesters, tedders)."/>
     <text name="CP_vehicle_setting_keepImplementsRunning_switchOff" text="switch off"/>

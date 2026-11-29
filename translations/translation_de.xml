@@ -1257,6 +1257,42 @@ Das Kreuz sollte jetzt, wie im Bild dargestellt, gelb sein.
     <text name="CP_cc_saved_scanning" text="Kurse werden gelesen..."/>
     <text name="CP_cc_saved_field" text="Feld %d"/>
     <text name="CP_cc_saved_widthDiffers" text="Geladen. Der Kurs ist %.1f m breit, das Gerät %.1f m."/>
+    <text name="CP_cc_tab_team" text="Team"/>
+    <text name="CP_cc_team_size" text="Fahrzeuge"/>
+    <text name="CP_cc_team_alone" text="1 (allein)"/>
+    <text name="CP_cc_team_together" text="%d zusammen"/>
+    <text name="CP_cc_headlands_autoTeam" text="auto · %d m (je %d)"/>
+    <text name="CP_cc_lane_outerLeft" text="Ganz links"/>
+    <text name="CP_cc_lane_left" text="Links"/>
+    <text name="CP_cc_lane_middle" text="Mitte"/>
+    <text name="CP_cc_lane_right" text="Rechts"/>
+    <text name="CP_cc_lane_outerRight" text="Ganz rechts"/>
+    <text name="CP_cc_lane_free" text="frei"/>
+    <text name="CP_cc_team_choose" text="wählen"/>
+    <text name="CP_cc_team_width" text="%.1f m breit"/>
+    <text name="CP_cc_team_summary" text="%d Fahrzeuge · je %.1f m · zusammen %.1f m"/>
+    <text name="CP_cc_team_otherSize" text="Der Kurs ist für %d Fahrzeuge, eingestellt sind %d: neuen Kurs erstellen."/>
+    <text name="CP_cc_team_hint_noFieldwork" text="Teams fahren Feldkurse: wähle Feldarbeit im Kurs-Tab."/>
+    <text name="CP_cc_team_hint_alone" text="Mehrere Fahrzeuge können dieses Feld zusammen bearbeiten, nebeneinander, jedes auf seiner eigenen Spur (auch in Beeten). Stelle oben ein, wie viele, und erstelle dann einen Kurs für alle."/>
+    <text name="CP_cc_team_hint_make" text="Erstelle einen Kurs für %d Fahrzeuge: eine Spur für jedes, nebeneinander."/>
+    <text name="CP_cc_team_hint_remake" text="Dieser Kurs ist für ein Fahrzeug. Erstelle einen neuen für %d: eine Spur für jedes, nebeneinander."/>
+    <text name="CP_cc_team_pick" text="Spur %s: welches Fahrzeug?"/>
+    <text name="CP_cc_team_none" text="Kein Fahrzeug des Hofs kann diese Spur übernehmen (eins mit Feldgerät, das gerade niemand fährt)."/>
+    <text name="CP_cc_team_remove" text="%s aus dem Team nehmen"/>
+    <text name="CP_cc_team_onLane" text="jetzt %s"/>
+    <text name="CP_cc_team_player" text="ein Spieler sitzt drin"/>
+    <text name="CP_cc_btn_fill" text="Spuren besetzen"/>
+    <text name="CP_cc_btn_startAll" text="Alle starten"/>
+    <text name="CP_cc_btn_stopAll" text="Alle stoppen"/>
+    <text name="CP_cc_team_given" text="%s fährt Spur %s."/>
+    <text name="CP_cc_team_swapped" text="%s und %s haben die Spuren getauscht."/>
+    <text name="CP_cc_team_replaced" text="%s fährt Spur %s. %s ist aus dem Team, sein Kurs ist gelöscht."/>
+    <text name="CP_cc_team_removed" text="%s ist aus dem Team, sein Kurs ist gelöscht."/>
+    <text name="CP_cc_team_filled" text="Spuren an %d Fahrzeuge vergeben."/>
+    <text name="CP_cc_team_noneFree" text="Kein freies Fahrzeug mit %.1f-m-Gerät auf dem Hof."/>
+    <text name="CP_cc_team_started" text="Gestartet: %d. Mit AutoDrive unterwegs: %d."/>
+    <text name="CP_cc_team_notStarted" text="Kann nicht starten: %s."/>
+    <text name="CP_cc_team_changed" text="Einstellungen geändert: neuen Kurs erstellen."/>
     <text name="CP_vehicle_setting_keepImplementsRunning_title" text="Beim Ausheben"/>
     <text name="CP_vehicle_setting_keepImplementsRunning_tooltip" text="In Wendemanövern werden die Geräte ausgehoben. Ausschalten: das Spiel schaltet sie auch aus. Weiterlaufen: was lief, bleibt an, bis es wieder abgesenkt wird, ohne Aus- und Hochlaufen (Mähwerke, Feldhäcksler, Wender)."/>
     <text name="CP_vehicle_setting_keepImplementsRunning_switchOff" text="ausschalten"/>

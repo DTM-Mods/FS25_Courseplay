@@ -146,9 +146,13 @@ end
 --- start and a little longer than needed.
 Draw.LINE_PIECE = 10 -- px
 Draw.LINE_OVERLAP = 0.2 -- of a piece
+--- The other lanes of a course for several vehicles: faint and in longer pieces (there are up to four of them)
+Draw.LANE_PIECE = 30 -- px
+Draw.LANE_ALPHA = 0.5
 
 --- Line between two screen points, the thickness in screen height units.
-function Draw.line(x1, y1, x2, y2, thickness, color)
+---@param pieceLength number|nil px of a piece of a turned line (Draw.LINE_PIECE without)
+function Draw.line(x1, y1, x2, y2, thickness, color, pieceLength)
     local dx = x2 - x1
     local dy = (y2 - y1) / g_screenAspectRatio
     local length = math.sqrt(dx * dx + dy * dy)
@@ -162,7 +166,7 @@ function Draw.line(x1, y1, x2, y2, thickness, color)
     -- flat lines aren't turned: one piece
     local pieces = 1
     if math.abs(angle) > 0.002 and math.abs(math.abs(angle) - math.pi) > 0.002 then
-        pieces = math.max(1, math.ceil(length * g_screenWidth / Draw.LINE_PIECE))
+        pieces = math.max(1, math.ceil(length * g_screenWidth / (pieceLength or Draw.LINE_PIECE)))
     end
     setOverlayRotation(id, angle, 0, thickness / 2)
     local step = length / pieces
@@ -251,7 +255,8 @@ end
 
 --- The plot of a course in the box x, y, w, h (screen): the field outline and the course as runs of the same part,
 --- simplified to what can be seen at that size. The whole course, or zoom times closer around center {x, z} (world).
----@param course table {waypoints = {{x, z, t}}, outline = {{x, z}}}, t is the part the waypoint ends (H, R, T, C)
+---@param course table {waypoints = {{x, z, t}}, outline = {{x, z}}, lanes = {{color, waypoints = {{x, z}}}}}, t is
+--- the part the waypoint ends (H, R, T, C); lanes: the other vehicles' lanes of a course for several vehicles
 function Draw.makePlot(course, x, y, w, h, zoom, center)
     local outline = course.outline or {}
     local minX, minZ, maxX, maxZ = math.huge, math.huge, -math.huge, -math.huge
@@ -262,6 +267,12 @@ function Draw.makePlot(course, x, y, w, h, zoom, center)
     for _, p in ipairs(course.waypoints) do
         minX, maxX = math.min(minX, p.x), math.max(maxX, p.x)
         minZ, maxZ = math.min(minZ, p.z), math.max(maxZ, p.z)
+    end
+    for _, lane in ipairs(course.lanes or {}) do
+        for _, p in ipairs(lane.waypoints) do
+            minX, maxX = math.min(minX, p.x), math.max(maxX, p.x)
+            minZ, maxZ = math.min(minZ, p.z), math.max(maxZ, p.z)
+        end
     end
     -- pixels per meter, the same in both directions
     local pxW, pxH = w * g_screenWidth, h * g_screenHeight
@@ -275,13 +286,22 @@ function Draw.makePlot(course, x, y, w, h, zoom, center)
         -- north up: the world z grows to the south, the screen y to the top
         return x + w / 2 + (wx - cx) * scale / g_screenWidth, y + h / 2 - (wz - cz) * scale / g_screenHeight
     end
-    local plot = {toScreen = toScreen, outline = {}, runs = {}, course = course,
+    local plot = {toScreen = toScreen, outline = {}, runs = {}, lanes = {}, course = course,
                   box = {x = x, y = y, w = w, h = h}, zoom = zoom, span = pxW / scale}
     for _, p in ipairs(outline) do
         local sx, sy = toScreen(p.x, p.z)
         table.insert(plot.outline, {x = sx, y = sy})
     end
     local tolerance = 0.8 / g_screenHeight
+    for _, lane in ipairs(course.lanes or {}) do
+        local pts = {}
+        for _, p in ipairs(lane.waypoints) do
+            local sx, sy = toScreen(p.x, p.z)
+            table.insert(pts, {x = sx, y = sy})
+        end
+        local c = lane.color or Draw.COLORS.C
+        table.insert(plot.lanes, {pts = simplifyRun(pts, tolerance * 1.5), color = {c[1], c[2], c[3], Draw.LANE_ALPHA}})
+    end
     local wps = course.waypoints
     local run
     for i = 1, #wps do
@@ -342,14 +362,14 @@ function Draw.drawPlot(plot, progressIx, vehicle, thickness, others)
     local box = plot.box
     -- zoomed in, the map is bigger than its box: only what is inside it
     local clip = (plot.zoom or 1) > 1
-    local function line(ax, ay, bx, by, width, color)
+    local function line(ax, ay, bx, by, width, color, pieceLength)
         if clip then
             ax, ay, bx, by = clipToBox(ax, ay, bx, by, box)
             if ax == nil then
                 return
             end
         end
-        Draw.line(ax, ay, bx, by, width, color)
+        Draw.line(ax, ay, bx, by, width, color, pieceLength)
     end
     local function inBox(sx, sy)
         return not clip or (sx >= box.x and sx <= box.x + box.w and sy >= box.y and sy <= box.y + box.h)
@@ -358,6 +378,13 @@ function Draw.drawPlot(plot, progressIx, vehicle, thickness, others)
     for i = 1, #o do
         local a, b = o[i], o[i % #o + 1]
         line(a.x, a.y, b.x, b.y, thickness, Draw.OUTLINE_COLOR)
+    end
+    -- the other vehicles' lanes, under the vehicle's own
+    for _, lane in ipairs(plot.lanes or {}) do
+        for i = 2, #lane.pts do
+            local a, b = lane.pts[i - 1], lane.pts[i]
+            line(a.x, a.y, b.x, b.y, thickness * 0.8, lane.color, Draw.LANE_PIECE)
+        end
     end
     for _, run in ipairs(plot.runs) do
         local c = Draw.COLORS[run.t] or Draw.COLORS.C
