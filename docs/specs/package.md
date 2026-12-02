@@ -1,0 +1,30 @@
+# Package (PKG)
+What makes this build DTM's: the version and the name in the mod list, the scripts and images DTM added, the texts
+DTM added in every language file, and the places in Courseplay's own code that hand over to the panel.
+
+## modDesc
+- **PKG-001** `<version>` is `<upstream Courseplay version>-cc.<build>`: four numbers, then `-cc.` and a build
+  number (8.1.0.3-cc.8). The README's example version has the same form.
+- **PKG-002** The author is `DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)` and the English
+  title is `CourseCorrect`.
+- **PKG-003** modDesc loads `scripts/ai/CollisionGhost.lua` right before `scripts/ai/ProximityController.lua`, and
+  `scripts/gui/hud/CpHudDraw.lua` then `scripts/gui/hud/CpModernHud.lua` after the classic HUD's files
+  (`HudElements.lua`, `CpBaseHud.lua` and its pages), all of them files that exist.
+
+## Shipped files
+- **PKG-010** The panel's textures `img/hudArrow.dds`, `img/hudArrowTint.dds` and `img/hudCircle.dds` ship with
+  the mod (DDS files git tracks).
+- **PKG-011** Every text key the panel's scripts ask for (`CP_cc_...` and the other keys named in
+  `CpModernHud.lua`, the helper job descriptions `CP_cc_info_<job>` among them) is in the English translation file.
+- **PKG-012** Every text key DTM added to the English file (the panel's `CP_cc_` keys, the HUD style, drive
+  through, automatic headlands, headland width, row overlap and When lifted settings) is in every translation
+  file of the mod.
+- **PKG-013** The unit tests of upstream (`scripts/test`, `scripts/courseGenerator/test`,
+  `scripts/pathfinder/test`) are left out of the zip by `.modignore`.
+
+## Courseplay's hooks
+- **PKG-020** Courseplay's user settings file registers, loads and saves the panel's own values next to the
+  classic HUD's (see PANEL-080).
+- **PKG-021** Every frame, Courseplay's update runs the panel's pending AutoDrive starts (AD-030) and gives the
+  keys back when the panel doesn't need them (KEYS-011), also while no panel is open.
+- **PKG-022** When the map is unloaded, the panel's drawing textures are deleted (DRAW-040).

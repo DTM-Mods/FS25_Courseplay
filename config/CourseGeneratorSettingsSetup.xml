@@ -68,7 +68,7 @@
 			</Texts>
 		</Setting>
 		<Setting classType="AIParameterBooleanSetting" name="evenRowWidth" defaultBool="false"/>
-		<!-- overlap of neighbouring rows in the middle of the field (CourseCorrect) -->
+		<!-- overlap of neighboring rows in the middle of the field (CourseCorrect) -->
 		<Setting classType="AIParameterSettingList" name="rowOverlapPercent" min="0" max="20" default="0" unit="4"/>
 		<Setting classType="AIParameterBooleanSetting" name="useBaseLineEdge" defaultBool="false" isExpertModeOnly="true"/>
 		<Setting classType="AIParameterBooleanSetting" name="autoRowAngle" defaultBool="true">

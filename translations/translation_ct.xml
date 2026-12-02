@@ -1266,6 +1266,6 @@ Now your selection should look similar to the image.
     <text name="CP_vehicle_setting_keepImplementsRunning_switchOff" text="switch off"/>
     <text name="CP_vehicle_setting_keepImplementsRunning_keepRunning" text="keep running"/>
     <text name="CP_vehicle_courseGeneratorSetting_rowOverlapPercent_title" text="Row overlap"/>
-    <text name="CP_vehicle_courseGeneratorSetting_rowOverlapPercent_tooltip" text="Neighbouring rows in the middle of the field overlap by this much of the work width, so a little drift leaves no unworked strips between them (wide or towed implements, slopes). 0 %: rows exactly one work width apart. Headland passes have their own overlap. Make a new course after changing it."/>
+    <text name="CP_vehicle_courseGeneratorSetting_rowOverlapPercent_tooltip" text="Neighboring rows in the middle of the field overlap by this much of the work width, so a little drift leaves no unworked strips between them (wide or towed implements, slopes). 0 %: rows exactly one work width apart. Headland passes have their own overlap. Make a new course after changing it."/>
   </texts>
 </l10n>

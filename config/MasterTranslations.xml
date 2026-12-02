@@ -3903,7 +3903,7 @@ TPS extension
 		</Translation>
 		<Translation name="CP_vehicle_courseGeneratorSetting_rowOverlapPercent_tooltip">
 			<Text language="de"><![CDATA[Benachbarte Spuren in der Feldmitte überlappen um so viel der Arbeitsbreite, damit leichtes Abdriften keine unbearbeiteten Streifen dazwischen lässt (breite oder gezogene Geräte, Hänge). 0 %: Spuren genau eine Arbeitsbreite auseinander. Vorgewendebahnen haben ihre eigene Überlappung. Danach einen neuen Kurs erstellen.]]></Text>
-			<Text language="en"><![CDATA[Neighbouring rows in the middle of the field overlap by this much of the work width, so a little drift leaves no unworked strips between them (wide or towed implements, slopes). 0 %: rows exactly one work width apart. Headland passes have their own overlap. Make a new course after changing it.]]></Text>
+			<Text language="en"><![CDATA[Neighboring rows in the middle of the field overlap by this much of the work width, so a little drift leaves no unworked strips between them (wide or towed implements, slopes). 0 %: rows exactly one work width apart. Headland passes have their own overlap. Make a new course after changing it.]]></Text>
 		</Translation>
 	</Category>
 	<Category name="CourseCorrectTeam">

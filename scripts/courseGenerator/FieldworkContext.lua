@@ -286,7 +286,7 @@ function FieldworkContext:setCenterRowSpacing(w)
     return self
 end
 
----@param overlapPercentage number neighbouring up/down rows in the center overlap by this percentage of their width,
+---@param overlapPercentage number neighboring up/down rows in the center overlap by this percentage of their width,
 --- so a little drift (towed or very wide implements, slopes) leaves no unworked strips between them (CourseCorrect)
 function FieldworkContext:setRowOverlap(overlapPercentage)
     self.rowOverlap = math.max(0, math.min(50, overlapPercentage or 0)) / 100

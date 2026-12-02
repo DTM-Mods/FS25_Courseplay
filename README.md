@@ -36,7 +36,7 @@ to its title, and the Fleet tab and the server need everyone on the same one.
 - Combines: "Call truck" lists the farm's free trucks nearest first and starts one as unloader, with an
   AutoDrive leg when it is far away.
 - Map arrows are clickable (enter that vehicle) and show the vehicle's name on hover.
-- Course generator: row overlap setting (centre rows, 0-20 %).
+- Course generator: row overlap setting (center rows, 0-20 %).
 - Multiplayer: maps and statuses work on clients that never ran field detection.
 - Harvesters never unload into another harvester (two beet harvesters side by side used to wait on
   each other for good).
@@ -76,9 +76,11 @@ Lua files must stay under 0.5 MB each for the GIANTS mod checks.
 
 ### Tests
 
-Mods are Lua 5.1 and there is no standalone Lua here. The panel is tested offline with Python `lupa`
-(Lua 5.1) plus engine stubs, rendering scenes to PNG and running behaviour tests. The upstream Courseplay
-tests under `scripts/test` run the same way.
+What DTM added on top of upstream Courseplay is written down as numbered requirements in `docs/specs/`
+(the panel, the classic HUD's look, drive through, the harvester pipe, automatic headlands, row overlap, keep
+running, the bale finder). The offline tests in `tests/` load the mod's real scripts into Lua 5.1 with Python
+`lupa`, on stand-ins for the game, and name the requirement IDs they check: `python tests/run_all.py` (needs
+`pip install lupa`). Upstream's own tests stay under `scripts/test`.
 
 </details>
 

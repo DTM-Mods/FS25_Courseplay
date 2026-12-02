@@ -30,3 +30,5 @@ jobs:
       max-files: 0                           # Courseplay has ~390 files; it never goes to ModHub from here
       modhub: false                          # a fork; the GIANTS ModHub rules don't apply
       auto-release: false                    # releases stay by hand (cc build labels, upstream merges)
+      test-command: python tests/run_all.py  # offline tests (lupa) of DTM's changes, they name the spec IDs they check
+      spec-check: report                     # a fork: docs/specs covers DTM's changes only; report, never fails the build

@@ -2741,7 +2741,7 @@ function CpModernHud:drawMini()
             self.plot, self.plotKey = nil, nil
         end)
     end
-    -- Make course / New course on the left, as the full panel has it (greyed without a field implement or while a
+    -- Make course / New course on the left, as the full panel has it (grayed without a field implement or while a
     -- helper drives); an unloader: its positions (Courseplay's map)
     local left
     if vehicle:cpIsHudFieldWorkJobSelected() and not vehicle:getIsCpActive() then
