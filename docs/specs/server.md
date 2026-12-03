@@ -17,7 +17,7 @@ are not changed.
   server starts the job itself with the game's AI system (`aiSystem:startJob`) for the farm that owns the vehicle,
   without a Lua error; no start request is sent, and the start returns true.
 - **SRV-012** A job that isn't valid, or a vehicle that can't start it, starts nothing and sends nothing; the start
-  returns no true.
+  doesn't return true.
 
 ## Which starts
 - **SRV-020** SRV-001 to SRV-012 hold for every start at the first and at the last waypoint: field work, and the
