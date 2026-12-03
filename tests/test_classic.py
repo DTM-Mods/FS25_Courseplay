@@ -239,3 +239,40 @@ def setting_pill():
     lua.execute("s:setDisabled(true); s:setVisible(true)")
     check(lua.eval("s.pillElement:getVisible()") is False and lua.eval("s.textElement:getVisible()") is True,
           "CLASSIC-021 shown while disabled: the value, but no arrows or pill")
+
+
+@test
+def button_backgrounds_and_text_colors():
+    lua = classic()
+    check(same_color(lua.eval("CpHudIconButtonElement.BACKGROUND_COLOR"), (255, 255, 255), 0.07),
+          "CLASSIC-004 a round icon button: white at 0.07 behind the icon")
+    check(lua.eval("CpHudIconButtonElement.GHOST_COLOR[4]") == 0, "CLASSIC-004 see-through: white at 0")
+    lua.execute(TOOLBAR + """
+        root = HUDElement.new(Overlay.new(nil, 0, 0, 1, 1), nil, {__index = HUDElement})
+        btn = fake:addToolbarButton(root, 1, 'cpIconSprite.play', 12)
+        inc = Overlay.new("cpUi.rightArrow", 0, 0, 10 / 1920, 10 / 1080)
+        dec = Overlay.new("cpUi.leftArrow", 0, 0, 10 / 1920, 10 / 1080)
+        s = CpHudSettingElement.new(root, 0.1, 0.2, 0.4, 0.19, inc, dec, 16, 14)
+        fake.wMargin = 0.01; fake.lines[3] = {left = {0.1, 0.25}}
+        line = fake:addLeftLineTextButtonWithIcon(root, 3, 14, function() end, nil, 16, 16, 'cpIconSprite.eye')
+        local o = line.children[1].overlay
+        square = {o.r, o.g, o.b, o.a}
+    """)
+    check(lua.eval("btn.defaultBackgroundColor == CpHudIconButtonElement.BACKGROUND_COLOR"),
+          "CLASSIC-004 the toolbar's buttons: white at 0.07")
+    check(lua.eval("s.incrementalElement.defaultBackgroundColor == CpHudIconButtonElement.GHOST_COLOR") and
+          lua.eval("s.decrementalElement.defaultBackgroundColor == CpHudIconButtonElement.GHOST_COLOR"),
+          "CLASSIC-004 a setting row's arrows are see-through until hovered")
+    source = (HERE.parent / "scripts/gui/hud/CpBaseHud.lua").read_text(encoding="utf-8")
+    check("CpHudIconButtonElement.new(exitBtnOverlay, self.baseHud, headerBtnSize, CpHudIconButtonElement.GHOST_COLOR)"
+          in source and "CpHudIconButtonElement.new(helpMenuOverlay, self.baseHud, headerBtnSize, "
+          "CpHudIconButtonElement.GHOST_COLOR)" in source, "CLASSIC-004 the header's close and help buttons too")
+    check(same_color(lua.eval("square"), (32, 36, 42)), "CLASSIC-004 the square behind a line button's icon")
+    pages = (HERE.parent / "scripts/gui/hud/CpFieldworkHudPage.lua").read_text(encoding="utf-8")
+    check("self.headerFontSize - 2, RenderText.ALIGN_RIGHT, self.SECONDARY_TEXT_COLOR)" in source,
+          "CLASSIC-005 the header's right text in the secondary text color")
+    check("CpBaseHud.defaultFontSize, RenderText.ALIGN_RIGHT, CpBaseHud.SECONDARY_TEXT_COLOR)" in pages and
+          "self.waypointProgressBtn:setTextColorChannels(unpack(CpBaseHud.SECONDARY_TEXT_COLOR))" in pages,
+          "CLASSIC-005 the time left and the waypoint progress in the secondary text color")
+    check("self.selectedJobBtn:setTextColorChannels(unpack(self.ON_COLOR))" in source,
+          "CLASSIC-005 the selected job in the on color")

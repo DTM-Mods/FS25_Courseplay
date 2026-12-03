@@ -29,3 +29,5 @@ own, so they don't also drive. The game's key help shows what they do.
 - **KEYS-023** In an open list: up and down move through it, Enter or Space picks, Backspace or Esc closes it.
 - **KEYS-024** On the Saved tab: up and down select a row, X loads, Enter is Go, C saves, Esc deletes (asks
   first; then Esc and Backspace cancel), Space opens a folder or goes back to all folders.
+- **KEYS-025** Esc (cancel) is Clear wherever the map's Clear chip shows (it asks first, COURSE-041); in the clear
+  question, Call truck and the lane picker, Esc and Backspace are Cancel.

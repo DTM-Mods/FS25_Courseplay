@@ -111,6 +111,63 @@ def field_outline():
 
 
 @test
+def field_outline_share():
+    lua = panel(SCENE)
+    lua.execute("""
+        -- n waypoints in a row along x = 0..n-1, at z = 0; the field covers x < inside
+        function line(n)
+            local list = {}
+            for i = 1, n do list[i] = {x = i - 1, z = 0} end
+            return FakeCourse.new({waypoints = list, workWidth = 6})
+        end
+        function outlineWith(n, inside)
+            me.polygon = {{x = -1, z = -1}, {x = inside - 0.5, z = -1}, {x = inside - 0.5, z = 1}, {x = -1, z = 1}}
+            hud.courseInfo = nil
+            return hud:getCourseInfo(me, line(n)).plotCourse.outline ~= nil
+        end
+    """)
+    check(lua.eval("outlineWith(10, 7)") is True, "COURSE-012 7 of 10 waypoints inside (70 %): the outline")
+    check(lua.eval("outlineWith(10, 6)") is False, "COURSE-012 6 of 10 waypoints inside (60 %): no outline")
+    lua.execute("""
+        -- 100 waypoints: the ones looked at (every fifth: 1, 6, 11...) inside the field or off it, the others the other
+        function sampled(lookedAtInside)
+            local list = {}
+            for i = 1, 100 do
+                local lookedAt = (i - 1) % 5 == 0
+                list[i] = {x = i, z = (lookedAt == lookedAtInside) and 0 or 500}
+            end
+            me.polygon = square(50, 0, 120)
+            hud.courseInfo = nil
+            return hud:getCourseInfo(me, FakeCourse.new({waypoints = list, workWidth = 6})).plotCourse.outline ~= nil
+        end
+    """)
+    check(lua.eval("sampled(false)") is False and lua.eval("sampled(true)") is True,
+          "COURSE-012 about 20 waypoints spread evenly over the course are looked at (every fifth of 100), not all")
+
+
+@test
+def headland_outline_longest_run():
+    lua = panel(SCENE)
+    lua.execute("""
+        function wp(x, z, o) o = o or {}; o.x, o.z = x, z; return o end
+        -- an island's headland (3 waypoints of headland 1) before the field's own (5 of them)
+        c = FakeCourse.new({workWidth = 4, headlands = 1, waypoints = {
+            wp(40, 40, {headland = 1}), wp(45, 40, {headland = 1}), wp(45, 45, {headland = 1}),
+            wp(30, 30, {connecting = true}),
+            wp(0, 0, {headland = 1}), wp(100, 0, {headland = 1}), wp(100, 100, {headland = 1}),
+            wp(0, 100, {headland = 1}), wp(0, 1, {headland = 1}),
+            wp(10, 10, {rowStart = true}), wp(10, 90, {rowEnd = true}),
+        }})
+        me.polygon = nil
+        hud.courseInfo = nil
+        info = hud:getCourseInfo(me, c)
+    """)
+    check(lua.eval("#info.othersOutline") == 5 and lua.eval("info.othersOutline[2].x") == 100,
+          "COURSE-013 the longest unbroken run of the outermost headland, not the first one")
+    check(near(lua.eval("info.othersMargin"), 2), "COURSE-013 half the work width round it")
+
+
+@test
 def summary_and_details():
     lua = panel(SCENE)
     check(lua.eval("hasDrawnText('1.0 ha · 1 headlands · 4 rows · 2.5 km')"), f"COURSE-014 {lua.eval('allTexts()')}")
@@ -332,6 +389,11 @@ def recording():
           "COURSE-032 paused: Resume")
     lua.execute("clickText(hud, 'Stop recording')")
     check(lua.eval("me:countCalls('cpStopCourseRecorder')") == 1, "COURSE-032 Stop recording")
+    lua.execute("me.course = nil; hud.courseInfo = nil; frame(hud)")
+    check(lua.eval("hasDrawnText('CourseCorrect records the way you drive.')"),
+          "COURSE-032 recording without a course: the line under the map says so")
+    lua.execute("me.recording = false; frame(hud)")
+    check(not lua.eval("hasDrawnText('CourseCorrect records the way you drive.')"), "COURSE-032 only while recording")
 
 
 @test

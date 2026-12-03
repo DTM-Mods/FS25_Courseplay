@@ -18,8 +18,9 @@ unloader): what the job does, how far it is and its settings. The minimized pane
   turn, the working length the length of the headland and row parts; the length, headlands, work width and number
   of vehicles are the course's own. They are worked out again only when the course or its waypoints change.
 - **COURSE-012** The field's outline is the field Courseplay last detected for the vehicle when at least 70 % of
-  the course's waypoints (every twentieth of them) are inside it, otherwise there is none (a course loaded from
-  the saved ones may be on another field). The area comes from the outline.
+  the course's waypoints are inside it (of about 20 looked at, spread evenly over the course: every n/20th one, all
+  of them in a course under 40), otherwise there is none (a course loaded from the saved ones may be on another
+  field). The area comes from the outline.
 - **COURSE-013** Without an outline, the field the other helpers count as on is the course's longest unbroken run
   of waypoints on the outermost headland (at least 3), with half the work width added round it.
 - **COURSE-014** The summary under the map: "1.0 ha · 2 headlands · 24 rows · 3.1 km" (without an outline:
@@ -62,7 +63,8 @@ unloader): what the job does, how far it is and its settings. The minimized pane
   Courseplay's "could not generate" message.
 - **COURSE-032** Record course (when Courseplay's recorder can start) starts the recorder. While it records, the
   map's place says so ("Recording a course: drive it, Stop saves it.", paused: "Recording paused: Resume goes on
-  recording."), and the buttons are Pause / Resume and Stop recording.
+  recording."), and the buttons are Pause / Resume and Stop recording. Without a course the line under the map
+  reads "CourseCorrect records the way you drive." while it records.
 
 ## The map and its buttons
 - **COURSE-040** With a course, the map (DRAW-010) shows it done up to the waypoint the driver is at, with chips:

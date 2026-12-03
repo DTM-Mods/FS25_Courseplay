@@ -12,6 +12,11 @@ upstream's; these are the parts DTM changed.
   0.08; blue 77,163,255. Texts: 236,238,240 by default, 110,220,160 while hovered, 110,116,124 while disabled.
 - **CLASSIC-003** A text element that is disabled is drawn in the disabled color (it used to read a field that
   was never set and stayed white).
+- **CLASSIC-004** Behind the icons: a round icon button is white at 0.07 (the toolbar's buttons); the header's
+  close and help buttons and a setting row's arrows are see-through (white at 0) until hovered (CLASSIC-013); the
+  square behind the icon of a line's text button with an icon is 32,36,42.
+- **CLASSIC-005** The header's right text, the field work page's time left and its waypoint progress are in the
+  secondary text color, the selected job's name in the on color.
 
 ## Toolbar
 - **CLASSIC-010** The round buttons in the vehicle name's row are 22 px with 4 px between them, counted from the

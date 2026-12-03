@@ -106,6 +106,11 @@ def who_is_on_the_team():
         e.course.multiVehicleData.position = 1
         f = mate('F', 10, 0, 6, {cpActive = true, jobValue = 1}); onLane(f, me.course, -1)
         f.job = {getCpJobParameters = function() return {laneOffset = FakeSetting.new({values = {1}, value = 1})} end}
+        -- one more row on its right lane (the first rows the same): another course
+        h = mate('H', 10, 0); h.course = teamCourse(2)
+        local hLane = h.course.multiVehicleData.waypoints[1]
+        table.insert(hLane, setmetatable({x = 12, z = -40, rowStart = true}, getmetatable(hLane[1])))
+        table.insert(hLane, setmetatable({x = 12, z = 40}, getmetatable(hLane[1])))
         g_time = g_time + 1001
         t = hud:getTeam(me, me.course)
         lanes = {}
@@ -115,6 +120,7 @@ def who_is_on_the_team():
     check(lanes.get("Lead") == -1 and lanes.get("A") == 1, f"TEAM-011 the team, each on its lane: {lanes}")
     check("B" not in lanes, "TEAM-011 another name: not the same course")
     check("C" not in lanes, "TEAM-011 a row start 20 m elsewhere: not the same course")
+    check("H" not in lanes, "TEAM-011 a lane with one more row start: not the same course")
     check("D" not in lanes, "TEAM-011 another farm's: not")
     check(lanes.get("E") == 1, "TEAM-011 a middle waypoint moved (saved and loaded again): still the same course")
     check(lanes.get("F") == 1, "TEAM-011 a running job drives the lane of its job")
@@ -196,6 +202,11 @@ def lane_picker():
     check(lua.eval("hud.pickScroll") == 1, "TEAM-020 the wheel scrolls")
     lua.execute("clickText(hud, 'Cancel'); frame(hud)")
     check(lua.eval("hud.lanePicking") is None, "TEAM-020 Cancel")
+    for action in ["MENU_CANCEL", "MENU_BACK"]:
+        lua.execute(f"""hud.lanePicking = 1; frame(hud); frame(hud)
+            local e = g_inputBinding:findEvent(InputAction.{action}); e.fn(e.target, InputAction.{action}, 1)""")
+        check(lua.eval("hud.lanePicking") is None and lua.eval("me:countCalls('resetCpHud')") == 0,
+              f"KEYS-025 {action}: Cancel in the lane picker")
 
 
 @test

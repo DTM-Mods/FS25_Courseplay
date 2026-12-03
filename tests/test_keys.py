@@ -137,6 +137,21 @@ def tabs_and_back():
 
 
 @test
+def esc_clears_and_cancels():
+    lua = keys("over(); frame(hud); press('MENU_CANCEL')")
+    check(lua.eval("hud.confirmClear == me") and lua.eval("me:countCalls('resetCpCoursesFromGui')") == 0,
+          "KEYS-025 Esc where the Clear chip shows: Clear, asking first")
+    lua.execute("frame(hud); press('MENU_CANCEL')")
+    check(lua.eval("hud.confirmClear") is None and lua.eval("me:countCalls('resetCpCoursesFromGui')") == 0,
+          "KEYS-025 Esc in the clear question: Cancel")
+    lua.execute("hud.confirmClear = me; frame(hud); press('MENU_BACK')")
+    check(lua.eval("hud.confirmClear") is None and lua.eval("me:countCalls('resetCpHud')") == 0,
+          "KEYS-025 Backspace in the clear question: Cancel")
+    lua.execute("me.spec_combine = {}; hud.callingTruck = me; frame(hud); press('MENU_CANCEL')")
+    check(lua.eval("hud.callingTruck") is None, "KEYS-025 Esc in Call truck: Cancel")
+
+
+@test
 def buttons_by_key():
     lua = keys("over(); frame(hud); press('MENU_ACCEPT')")
     check(lua.eval("me:countCalls('cpStartStopDriver')") == 1, "KEYS-021 Enter: Start")
