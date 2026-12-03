@@ -258,11 +258,11 @@ function CpAICombineUnloader:startCpAtFirstWp(superFunc)
     if not superFunc(self) then 
         if self:getCanStartCpCombineUnloader() then
             local spec = self.spec_cpAICombineUnloader
-            spec.cpJob:applyCurrentState(self, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true)
+            spec.cpJob:applyCurrentState(self, g_currentMission, CpJobStart.getFarmId(self), true)
             spec.cpJob:setValues()
             local success = spec.cpJob:validate(false)
             if success then
-                g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(spec.cpJob, self:getOwnerFarmId()))
+                CpJobStart.startJob(self, spec.cpJob) -- CourseCorrect: also on a dedicated server (SRV)
                 return true
             end
         end
@@ -276,11 +276,11 @@ function CpAICombineUnloader:startCpAtLastWp(superFunc)
     if not superFunc(self) then 
         if self:getCanStartCpCombineUnloader() then
             local spec = self.spec_cpAICombineUnloader
-            spec.cpJob:applyCurrentState(self, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true)
+            spec.cpJob:applyCurrentState(self, g_currentMission, CpJobStart.getFarmId(self), true)
             spec.cpJob:setValues()
             local success = spec.cpJob:validate(false)
             if success then
-                g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(spec.cpJob, self:getOwnerFarmId()))
+                CpJobStart.startJob(self, spec.cpJob) -- CourseCorrect: also on a dedicated server (SRV)
                 return true
             end
         end

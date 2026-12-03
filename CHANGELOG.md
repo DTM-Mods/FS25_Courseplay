@@ -3,6 +3,15 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.9
+
+- Dedicated servers: when AutoDrive hands a vehicle to Courseplay (AutoDrive's helper set to
+  Courseplay), Courseplay now drives on from where it stopped. On a dedicated server that start
+  stopped with a Lua error before (the server has no player of its own and no client connection),
+  and the vehicle just stood there. The server now starts the job itself, for the farm that owns
+  the vehicle. This holds for field work, the bale finder, the combine unloader, the bunker silo
+  and the silo loader. Single player, listen servers and clients start Courseplay as before.
+
 ## 8.1.0.3-cc.8
 
 - **Team tab**: several vehicles work one field together, side by side, each on its own lane

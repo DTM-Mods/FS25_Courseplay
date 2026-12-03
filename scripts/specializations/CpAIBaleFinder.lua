@@ -145,11 +145,11 @@ function CpAIBaleFinder:startCpAtFirstWp(superFunc)
             --- Applies the bale wrap type set in the hud, so ad can start with the correct type.
             --- TODO: This should only be applied, if the driver was started for the first time by ad and not every time.
             spec.cpJobStartAtLastWp:getCpJobParameters().baleWrapType:setValue(spec.cpJob:getCpJobParameters().baleWrapType:getValue())
-            spec.cpJob:applyCurrentState(self, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true)
+            spec.cpJob:applyCurrentState(self, g_currentMission, CpJobStart.getFarmId(self), true)
             spec.cpJob:setValues()
             local success = spec.cpJob:validate(false)
             if success then
-                g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(spec.cpJob, self:getOwnerFarmId()))
+                CpJobStart.startJob(self, spec.cpJob) -- CourseCorrect: also on a dedicated server (SRV)
                 return true
             end
         end
@@ -163,11 +163,11 @@ function CpAIBaleFinder:startCpAtLastWp(superFunc)
     if not superFunc(self) then 
         if self:getCanStartCpBaleFinder() then 
             local spec = self.spec_cpAIBaleFinder
-            spec.cpJobStartAtLastWp:applyCurrentState(self, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true)
+            spec.cpJobStartAtLastWp:applyCurrentState(self, g_currentMission, CpJobStart.getFarmId(self), true)
             spec.cpJobStartAtLastWp:setValues()
             local success = spec.cpJobStartAtLastWp:validate(false)
             if success then
-                g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(spec.cpJobStartAtLastWp, self:getOwnerFarmId()))
+                CpJobStart.startJob(self, spec.cpJobStartAtLastWp) -- CourseCorrect: also on a dedicated server (SRV)
                 return true
             end
         end

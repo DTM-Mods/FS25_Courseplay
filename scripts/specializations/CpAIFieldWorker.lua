@@ -205,13 +205,13 @@ function CpAIFieldWorker:startCpAtFirstWp()
     local spec = CpAIFieldWorker.getSpec(self)
     self:updateAIFieldWorkerImplementData()
     if self:hasCpCourse() and self:getCanStartCpFieldWork() then
-        spec.cpJobStartAtFirstWp:applyCurrentState(self, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true, false)
+        spec.cpJobStartAtFirstWp:applyCurrentState(self, g_currentMission, CpJobStart.getFarmId(self), true, false)
         --- Applies the lane offset set in the hud, so ad can start with the correct lane offset.
         spec.cpJobStartAtFirstWp:getCpJobParameters().laneOffset:setValue(self:getCpLaneOffsetSetting():getValue())
         spec.cpJobStartAtFirstWp:setValues()
         local success = spec.cpJobStartAtFirstWp:validate(false)
         if success then
-            g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(spec.cpJobStartAtFirstWp, self:getOwnerFarmId()))
+            CpJobStart.startJob(self, spec.cpJobStartAtFirstWp) -- CourseCorrect: also on a dedicated server (SRV)
             return true
         end
     end
@@ -222,13 +222,13 @@ function CpAIFieldWorker:startCpAtLastWp()
     local spec = CpAIFieldWorker.getSpec(self)
     self:updateAIFieldWorkerImplementData()
     if self:hasCpCourse() and self:getCanStartCpFieldWork() then
-        spec.cpJobStartAtLastWp:applyCurrentState(self, g_currentMission, g_currentMission.playerSystem:getLocalPlayer().farmId, true, false)
+        spec.cpJobStartAtLastWp:applyCurrentState(self, g_currentMission, CpJobStart.getFarmId(self), true, false)
         spec.cpJobStartAtLastWp:setValues()
         CpUtil.debugVehicle(CpDebug.DBG_FIELDWORK, self, "lane offset: %s", spec.cpJobStartAtLastWp:getCpJobParameters().laneOffset:getString())
         local success = spec.cpJobStartAtLastWp:validate(false)
         CpUtil.debugVehicle(CpDebug.DBG_FIELDWORK, self, "lane offset: %s", spec.cpJobStartAtLastWp:getCpJobParameters().laneOffset:getString())
         if success then
-            g_client:getServerConnection():sendEvent(AIJobStartRequestEvent.new(spec.cpJobStartAtLastWp, self:getOwnerFarmId()))
+            CpJobStart.startJob(self, spec.cpJobStartAtLastWp) -- CourseCorrect: also on a dedicated server (SRV)
             return true
         end
     end
