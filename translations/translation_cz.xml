@@ -1076,15 +1076,18 @@ Nyní by váš výběr měl vypadat podobně jako na obrázku.
     <text name="CP_cc_status_recording" text="Recording"/>
     <text name="CP_cc_status_recordingPaused" text="Recording paused"/>
     <text name="CP_cc_progress_left" text="%s left"/>
-    <text name="CP_cc_summary" text="%.1f ha · %d headlands · %d rows · %.1f km"/>
-    <text name="CP_cc_summaryNoField" text="%d headlands · %d rows · %.1f km"/>
+    <text name="CP_cc_summary" text="%.1f ha · %s · %s · %.1f km"/>
+    <text name="CP_cc_summaryNoField" text="%s · %s · %.1f km"/>
+    <text name="CP_cc_summary_headland" text="%d headland"/>
+    <text name="CP_cc_summary_headlands" text="%d headlands"/>
+    <text name="CP_cc_summary_row" text="%d row"/>
+    <text name="CP_cc_summary_rows" text="%d rows"/>
     <text name="CP_cc_detail_area" text="Area"/>
     <text name="CP_cc_detail_length" text="Length"/>
     <text name="CP_cc_detail_working" text="Working"/>
     <text name="CP_cc_detail_headlands" text="Headlands"/>
     <text name="CP_cc_detail_rows" text="Rows"/>
     <text name="CP_cc_detail_turns" text="Turns"/>
-    <text name="CP_cc_detail_waypoints" text="Waypoints"/>
     <text name="CP_cc_detail_workWidth" text="Work width"/>
     <text name="CP_cc_detail_multiTools" text="Vehicles"/>
     <text name="CP_cc_detail_timeLeft" text="Time left"/>
@@ -1164,7 +1167,6 @@ Nyní by váš výběr měl vypadat podobně jako na obrázku.
     <text name="CP_cc_saved_exists" text="%s already exists."/>
     <text name="CP_cc_saved_allFolders" text="&lt; All folders"/>
     <text name="CP_cc_saved_newFolder" text="New folder"/>
-    <text name="CP_cc_saved_count" text="%d entries"/>
     <text name="CP_cc_saved_empty" text="Nothing saved here yet."/>
     <text name="CP_cc_saved_open" text="Open"/>
     <text name="CP_cc_saved_load" text="Load"/>

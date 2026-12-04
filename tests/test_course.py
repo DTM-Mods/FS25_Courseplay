@@ -170,11 +170,15 @@ def headland_outline_longest_run():
 @test
 def summary_and_details():
     lua = panel(SCENE)
-    check(lua.eval("hasDrawnText('1.0 ha · 1 headlands · 4 rows · 2.5 km')"), f"COURSE-014 {lua.eval('allTexts()')}")
+    check(lua.eval("hasDrawnText('1.0 ha · 1 headland · 4 rows · 2.5 km')"), f"COURSE-014 {lua.eval('allTexts()')}")
+    summary = lambda h, r: lua.eval(f"hud:getSummary({{headlands = {h}, rows = {r}, length = 2500}})")
+    check(summary(1, 1) == "1 headland · 1 row · 2.5 km", f"COURSE-017 one headland, one row: {summary(1, 1)}")
+    check(summary(2, 24) == "2 headlands · 24 rows · 2.5 km", f"COURSE-017 more: plural {summary(2, 24)}")
+    check(summary(0, 3) == "0 headlands · 3 rows · 2.5 km", f"COURSE-017 none: plural {summary(0, 3)}")
     lua.execute("me.polygon = nil; hud.courseInfo = nil; frame(hud)")
-    check(lua.eval("hasDrawnText('1 headlands · 4 rows · 2.5 km')"), "COURSE-014 without an outline")
+    check(lua.eval("hasDrawnText('1 headland · 4 rows · 2.5 km')"), "COURSE-014 without an outline")
     check(not lua.eval("hasDrawnText('Turns')"), "COURSE-014 details hidden at first")
-    lua.execute("clickText(hud, '1 headlands · 4 rows · 2.5 km'); me.polygon = square(0, 0, 100); hud.courseInfo = nil;"
+    lua.execute("clickText(hud, '1 headland · 4 rows · 2.5 km'); me.polygon = square(0, 0, 100); hud.courseInfo = nil;"
                 "me.cpActive = true; frame(hud, FakeStatus.new({active = true, ix = 3, n = 17, time = '1h:5m'}))")
     check(lua.eval("CpModernHud.showDetails") is True, "COURSE-014 a click shows the details")
     labels = ["Course", "Waypoint", "Time left", "Done at", "Area", "Length", "Working", "Headlands", "Rows", "Turns",
@@ -642,7 +646,7 @@ def minimized():
           "COURSE-061 map hidden: Show map and the details")
     details = [t for t in lua.eval("drawnTexts()").values() if t in ["Course", "Waypoint", "Area", "Length", "Working"]]
     check(details == ["Course", "Waypoint", "Area", "Length"], f"COURSE-061 the first 4 details: {details}")
-    check(lua.eval("drawnContaining('1 headlands') ~= nil"), "COURSE-061 the summary")
+    check(lua.eval("drawnContaining('1 headland ·') ~= nil"), "COURSE-061 the summary")
     lua.execute("clickText(hud, 'Clear'); frame(hud)")
     check(lua.eval("hasDrawnText('Clear the course from this vehicle?')"), "COURSE-061 Clear asks first")
     lua.execute("hud.confirmClear = nil; CpModernHud.showMap = true; me.course = nil; me.canFieldWork = false; frame(hud)")

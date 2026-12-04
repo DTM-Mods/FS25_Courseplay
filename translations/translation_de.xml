@@ -1110,15 +1110,18 @@ Das Kreuz sollte jetzt, wie im Bild dargestellt, gelb sein.
     <text name="CP_cc_status_recording" text="Aufnahme"/>
     <text name="CP_cc_status_recordingPaused" text="Aufnahme pausiert"/>
     <text name="CP_cc_progress_left" text="noch %s"/>
-    <text name="CP_cc_summary" text="%.1f ha · %d Vorgewende · %d Reihen · %.1f km"/>
-    <text name="CP_cc_summaryNoField" text="%d Vorgewende · %d Reihen · %.1f km"/>
+    <text name="CP_cc_summary" text="%.1f ha · %s · %s · %.1f km"/>
+    <text name="CP_cc_summaryNoField" text="%s · %s · %.1f km"/>
+    <text name="CP_cc_summary_headland" text="%d Vorgewende"/>
+    <text name="CP_cc_summary_headlands" text="%d Vorgewende"/>
+    <text name="CP_cc_summary_row" text="%d Reihe"/>
+    <text name="CP_cc_summary_rows" text="%d Reihen"/>
     <text name="CP_cc_detail_area" text="Fläche"/>
     <text name="CP_cc_detail_length" text="Länge"/>
     <text name="CP_cc_detail_working" text="Arbeitsweg"/>
     <text name="CP_cc_detail_headlands" text="Vorgewende"/>
     <text name="CP_cc_detail_rows" text="Reihen"/>
     <text name="CP_cc_detail_turns" text="Wenden"/>
-    <text name="CP_cc_detail_waypoints" text="Wegpunkte"/>
     <text name="CP_cc_detail_workWidth" text="Arbeitsbreite"/>
     <text name="CP_cc_detail_multiTools" text="Fahrzeuge"/>
     <text name="CP_cc_detail_timeLeft" text="Restzeit"/>
@@ -1198,7 +1201,6 @@ Das Kreuz sollte jetzt, wie im Bild dargestellt, gelb sein.
     <text name="CP_cc_saved_exists" text="%s gibt es schon."/>
     <text name="CP_cc_saved_allFolders" text="&lt; Alle Ordner"/>
     <text name="CP_cc_saved_newFolder" text="Neuer Ordner"/>
-    <text name="CP_cc_saved_count" text="%d Einträge"/>
     <text name="CP_cc_saved_empty" text="Hier ist noch nichts gespeichert."/>
     <text name="CP_cc_saved_open" text="Öffnen"/>
     <text name="CP_cc_saved_load" text="Laden"/>

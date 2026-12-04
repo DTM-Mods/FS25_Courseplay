@@ -271,7 +271,19 @@ def vehicle_and_others():
     lua.execute("NODES[me.rootNode].x = -3000; clearDrawn(); CpHudDraw.drawPlot(p, 0, me, 0.002)")
     a = overlays(lua, "hudArrow.dds")[0]
     middle = a["x"] + a["w"] / 2
-    check(0.1 < middle < 0.11, f"DRAW-016 away from the map it stays at the edge, its middle inside: {middle}")
+    check(0.1 < middle < 0.12, f"DRAW-016 away from the map it stays at the edge, its middle inside: {middle}")
+
+    def on_the_map(arrow):
+        return (arrow["x"] >= 0.1 - 1e-9 and arrow["x"] + arrow["w"] <= 0.4 + 1e-9
+                and arrow["y"] >= 0.1 - 1e-9 and arrow["y"] + arrow["h"] <= 0.4 + 1e-9)
+    check(on_the_map(a), f"DRAW-019 the vehicle's arrow at the edge is on the map as a whole: {a}")
+    for x, z in [(5000, 10), (-3000, 10), (50, 5000), (50, -3000), (5000, 5000), (-3000, -3000)]:
+        lua.execute(f"NODES[me.rootNode].x = {x}; NODES[me.rootNode].z = {z}; NODES[far.rootNode].x = {x};"
+                    f"NODES[far.rootNode].z = {z}; clearDrawn(); CpHudDraw.drawPlot(p, 0, me, 0.002, {{{{vehicle = far,"
+                    "color = {1, 0, 0, 1}, awayColor = {1, 0, 0, 0.5}}})")
+        own, other = overlays(lua, "hudArrow.dds")[0], overlays(lua, "hudArrowTint.dds")[0]
+        check(on_the_map(own) and on_the_map(other),
+              f"DRAW-019 off the map at ({x}, {z}) both arrows stay on the map as a whole: {own} {other}")
 
 
 @test

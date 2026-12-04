@@ -419,11 +419,13 @@ function Draw.drawPlot(plot, progressIx, vehicle, thickness, others)
         local ax, ay = plot.toScreen(vx + dx, vz + dz)
         -- the direction on the screen (y squeezed by the aspect ratio)
         local ux, uy = (ax - sx) * g_screenAspectRatio, ay - sy
-        -- off the map (away from the field): at its edge, like the other vehicles, never out on the screen
-        local margin = thickness * 8
+        -- off the map (away from the field): at its edge, like the other vehicles, never out on the screen; its
+        -- middle half its size in from the edge, so the whole arrow stays on the map
+        local size = thickness * 20
+        local margin = size / 2
         sx = math.max(box.x + margin / g_screenAspectRatio, math.min(box.x + box.w - margin / g_screenAspectRatio, sx))
         sy = math.max(box.y + margin, math.min(box.y + box.h - margin, sy))
-        Draw.arrow(sx, sy, thickness * 20, math.atan2(uy, ux))
+        Draw.arrow(sx, sy, size, math.atan2(uy, ux))
     end
     -- the others' arrows; where each one is on the screen, for a click on it: plot.markers = {{vehicle, x, y, size}}
     local markers = {}
@@ -435,12 +437,13 @@ function Draw.drawPlot(plot, progressIx, vehicle, thickness, others)
             local sx, sy = plot.toScreen(vx, vz)
             local ax, ay = plot.toScreen(vx + dx, vz + dz)
             local ux, uy = (ax - sx) * g_screenAspectRatio, ay - sy
-            local margin = thickness * 6
+            local size = thickness * 17
+            local margin = size / 2
             local inside = sx >= box.x and sx <= box.x + box.w and sy >= box.y and sy <= box.y + box.h
             sx = math.max(box.x + margin / g_screenAspectRatio, math.min(box.x + box.w - margin / g_screenAspectRatio, sx))
             sy = math.max(box.y + margin, math.min(box.y + box.h - margin, sy))
-            Draw.arrow(sx, sy, thickness * 17, math.atan2(uy, ux), inside and o.color or o.awayColor or o.color)
-            table.insert(markers, {vehicle = v, x = sx, y = sy, size = thickness * 17, inside = inside})
+            Draw.arrow(sx, sy, size, math.atan2(uy, ux), inside and o.color or o.awayColor or o.color)
+            table.insert(markers, {vehicle = v, x = sx, y = sy, size = size, inside = inside})
         end
     end
     plot.markers = markers

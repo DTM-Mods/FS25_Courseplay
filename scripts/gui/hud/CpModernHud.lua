@@ -818,11 +818,14 @@ function CpModernHud:drawOthers(x, cy, others)
     return cy
 end
 
+--- "1.0 ha · 2 headlands · 24 rows · 3.1 km", one headland or row in the singular
 function CpModernHud:getSummary(info)
+    local headlands = t(info.headlands == 1 and "CP_cc_summary_headland" or "CP_cc_summary_headlands", info.headlands)
+    local rows = t(info.rows == 1 and "CP_cc_summary_row" or "CP_cc_summary_rows", info.rows)
     if info.area then
-        return t("CP_cc_summary", info.area / 10000, info.headlands, info.rows, info.length / 1000)
+        return t("CP_cc_summary", info.area / 10000, headlands, rows, info.length / 1000)
     end
-    return t("CP_cc_summaryNoField", info.headlands, info.rows, info.length / 1000)
+    return t("CP_cc_summaryNoField", headlands, rows, info.length / 1000)
 end
 
 --- The details of the course: {label, value} pairs
@@ -978,8 +981,8 @@ function CpModernHud:findMarker(info)
     if ad == nil or ad.GetAvailableDestinations == nil or start == nil then
         return nil
     end
-    local ok, destinations = pcall(ad.GetAvailableDestinations, ad)
-    if not ok or destinations == nil then
+    local destinations = ad:GetAvailableDestinations()
+    if destinations == nil then
         return nil
     end
     local outline = info.plotCourse.outline
@@ -988,7 +991,7 @@ function CpModernHud:findMarker(info)
     local farmland = g_farmlandManager and g_farmlandManager:getFarmlandAtWorldPosition(start.x, start.z)
     for _, number in ipairs({CpFieldUtil.getFieldIdAtWorldPosition(start.x, start.z), farmland and farmland.id}) do
         if number and number > 0 then
-            table.insert(patterns, "%f[%d]" .. number .. "%f[%D]")
+            table.insert(patterns, "%f[%d]" .. number .. "%f[%W]")
         end
     end
     local function isNamedAfterField(name)
@@ -1423,8 +1426,8 @@ function CpModernHud:getAutomaticOffsetText(vehicle)
             controller = PlowController(vehicle, implement)
             cache.controllers[implement] = controller
         end
-        local ok, value = pcall(controller.getAutomaticXOffset, controller)
-        if not ok or value == nil then
+        local value = controller:getAutomaticXOffset()
+        if value == nil then
             -- turning plow in the middle of rotating
             return CpBaseHud.automaticText
         end

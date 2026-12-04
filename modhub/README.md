@@ -43,13 +43,17 @@ CourseCorrect is an edition of Courseplay, the long-running automation mod by th
 - Call truck on a combine starts the nearest free truck as unloader; Go to combine sends a truck there with AutoDrive
 - Harvesters never unload into another harvester
 - Drive through what blocks the helper (on by default): a helper held up 10 seconds by something that does not move drives through it, never through the terrain
-- Row overlap setting (0 to 20 %) for new courses
+- Row overlap setting (0 to 20 %) for new courses, and automatic headlands from the headland width
+- Team tab: several vehicles work one field together, each on its own lane
+- When lifted: keep running (off by default): working implements stay on while lifted in a turn
+- Bale finder: stays on the field, gives up on a bale it is stuck at, a wrapper drives on while it wraps
 
 How to use: Courseplay menu > Settings > Global > HUD style: CourseCorrect (Classic brings the old HUD back).
 
-Changelog 8.1.0.3 (CourseCorrect build 6):
-- A helper whose unloading pipe has caught on a tree, building or vehicle beside it drives the pipe through it (never the terrain).
-- Drive through what blocks the helper now covers every collision part of the vehicles, pipe arms included.
+Changelog 8.1.0.3 (CourseCorrect build 10):
+- Course summary: "1 headland" and "1 row" instead of "1 headlands".
+- Vehicle arrows at the edge of the panel's map stay fully on the map.
+- AutoDrive marker for a field: "Silo 7b" no longer counts as named after field 7.
 ```
 
 ## Description German
@@ -62,13 +66,17 @@ CourseCorrect ist eine Ausgabe von Courseplay, dem bewährten Automatisierungs-M
 - "Abfahrer rufen" am Drescher startet das nächste freie Fahrzeug als Abfahrer; "Zum Drescher" schickt es mit AutoDrive hin
 - Erntemaschinen tanken nie in eine andere Erntemaschine ab
 - Durchfahren bei Blockade (standardmäßig an): ein Helfer, den 10 Sekunden lang etwas Unbewegtes aufhält, fährt hindurch, nie durch das Gelände
-- Einstellung Überlappung Spuren (0 bis 20 %) für neue Kurse
+- Einstellung Überlappung Spuren (0 bis 20 %) für neue Kurse und automatische Vorgewende aus der Vorgewendebreite
+- Team-Reiter: mehrere Fahrzeuge bearbeiten ein Feld gemeinsam, jedes auf seiner eigenen Spur
+- Beim Ausheben: weiterlaufen (standardmäßig aus): arbeitende Geräte bleiben beim Ausheben im Wendemanöver an
+- Ballensammler: bleibt auf dem Feld, lässt einen Ballen aus, an dem er feststeckt, ein Wickler fährt beim Wickeln weiter
 
 Bedienung: Courseplay-Menü > Einstellungen > Global > HUD-Stil: CourseCorrect (Classic bringt das alte HUD zurück).
 
-Changelog 8.1.0.3 (CourseCorrect Build 6):
-- Ein Helfer, dessen Abtankrohr an einem Baum, Gebäude oder Fahrzeug daneben hängt, fährt mit dem Rohr hindurch (nie durch das Gelände).
-- Durchfahren bei Blockade gilt jetzt für alle Kollisionsteile der Fahrzeuge, auch für Rohrarme.
+Changelog 8.1.0.3 (CourseCorrect Build 10):
+- Kursübersicht: "1 Reihe" statt "1 Reihen".
+- Fahrzeugpfeile am Rand der Karte im Panel bleiben ganz auf der Karte.
+- AutoDrive-Ziel für ein Feld: "Silo 7b" gilt nicht mehr als nach Feld 7 benannt.
 ```
 
 ## Description French
@@ -81,19 +89,23 @@ CourseCorrect est une édition de Courseplay, le mod d'automatisation de l'équi
 - « Appeler un camion » sur une moissonneuse lance le camion libre le plus proche, qui y va avec AutoDrive
 - Les moissonneuses ne se vident jamais dans une autre moissonneuse
 - Traverser ce qui bloque (actif par défaut) : un ouvrier bloqué 10 secondes par un obstacle immobile le traverse, jamais le terrain
-- Réglage de chevauchement des passages (0 à 20 %) pour les nouveaux parcours
+- Réglage de chevauchement des passages (0 à 20 %) pour les nouveaux parcours, et tournières automatiques selon leur largeur
+- Onglet Team : plusieurs véhicules travaillent ensemble un champ, chacun sur sa propre voie
+- When lifted: keep running (désactivé par défaut) : les outils en marche restent actifs quand ils sont relevés en demi-tour
+- Ramassage des balles : reste dans le champ, abandonne une balle où il reste bloqué, l'enrubanneuse avance pendant l'enrubannage
 
 Utilisation : menu Courseplay > Réglages > Global > Style du HUD : CourseCorrect (Classic rétablit l'ancien HUD).
 
-Changelog 8.1.0.3 (CourseCorrect build 6) :
-- Un ouvrier dont la goulotte s'accroche à un arbre, un bâtiment ou un véhicule voisin la fait passer au travers (jamais le terrain).
-- Traverser ce qui bloque concerne maintenant toutes les pièces de collision des véhicules, bras de goulotte compris.
+Changelog 8.1.0.3 (CourseCorrect build 10) :
+- Résumé du parcours : une seule tournière ou un seul passage s'affiche au singulier.
+- Les flèches des véhicules au bord de la carte du panneau restent entièrement sur la carte.
+- Repère AutoDrive d'un champ : « Silo 7b » ne compte plus comme nommé d'après le champ 7.
 ```
 
 ## Before uploading
 
 - This is a fork of Courseplay by the Courseplay dev team, which is already on ModHub. ModHub rejects copies of existing mods, so this needs the Courseplay team's permission; the zip name `FS25_Courseplay` and version 8.1.0.3 are the same as the official mod's.
-- The version in modDesc.xml is `8.1.0.3-cc.6`; the suffix `-cc.6` was dropped because the form only takes four numbers (it is kept in the changelog line).
-- 393 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). The zip also carries test scripts (`scripts/test/`). All Lua files are under 0.5 MB.
+- The version in modDesc.xml is `8.1.0.3-cc.10`; the suffix `-cc.10` was dropped because the form only takes four numbers (it is kept in the changelog line).
+- 363 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). Upstream's unit tests are left out (`.modignore`). All Lua files are under 0.5 MB. Upstream Courseplay's own code still calls `xpcall` (`CpUtil.lua`, `CourseGeneratorInterface.lua`), which ModHub doesn't accept.
 - 76 of the mod's 744 French texts are still in English, many of them the CourseCorrect panel and the new settings (German is complete apart from 2).
 - The mod's own modDesc.xml still has the original Courseplay description (with HTML links, English and German only, no CourseCorrect features), and its Czech, Chinese, Hungarian, Japanese and Korean titles still say Courseplay.

@@ -3,6 +3,17 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.10
+
+- Course summary: one headland or one row now reads "1 headland" and "1 row", not "1 headlands".
+- Map: the vehicle arrows held at the map's edge (a vehicle away from the field) stay on the map as a
+  whole; they stuck out over the edge by a few pixels before.
+- AutoDrive marker for a field: a marker named after the field's number still counts ("Field 7",
+  "Field7"), but no longer one where a letter follows the number ("Silo 7b" is not field 7).
+- Errors in AutoDrive's marker list or in Courseplay's plow offset are no longer hidden; they show in
+  the log like any other error.
+- Two texts that were never shown are gone.
+
 ## 8.1.0.3-cc.9
 
 - Dedicated servers: when AutoDrive hands a vehicle to Courseplay (AutoDrive's helper set to
@@ -91,5 +102,13 @@ configuration, BR/PT/CZ/RU/UK translations), with the CourseCorrect panel:
   starts on arrival); Call truck from the combine
 - Clickable map arrows with name tooltip
 - Row overlap course generator setting; new courses start at the first waypoint
+- Automatic headlands (on by default): set the headland width and the number of headlands follows
+  from the work width
+- When lifted: keep running (vehicle setting, off by default): implements that were working stay
+  switched on while they are lifted in a turn (mowers, forage harvesters, tedders)
+- Bale finder: routes to the bales stay on the field; a helper stuck on its way to a bale for 15
+  seconds tries the next one and later comes at it from another side (after 4 tries the bale is
+  left); backing up stops at the field's edge; a bale wrapper drives on to the next bale while it
+  wraps
 - Fix: the panel no longer holds the keyboard (Tab, E) while the mouse cursor is shown but not over it
 - The version shows next to the panel title

@@ -3366,12 +3366,28 @@ TPS extension
 			<Text language="en"><![CDATA[%s left]]></Text>
 		</Translation>
 		<Translation name="CP_cc_summary">
-			<Text language="de"><![CDATA[%.1f ha · %d Vorgewende · %d Reihen · %.1f km]]></Text>
-			<Text language="en"><![CDATA[%.1f ha · %d headlands · %d rows · %.1f km]]></Text>
+			<Text language="de"><![CDATA[%.1f ha · %s · %s · %.1f km]]></Text>
+			<Text language="en"><![CDATA[%.1f ha · %s · %s · %.1f km]]></Text>
 		</Translation>
 		<Translation name="CP_cc_summaryNoField">
-			<Text language="de"><![CDATA[%d Vorgewende · %d Reihen · %.1f km]]></Text>
-			<Text language="en"><![CDATA[%d headlands · %d rows · %.1f km]]></Text>
+			<Text language="de"><![CDATA[%s · %s · %.1f km]]></Text>
+			<Text language="en"><![CDATA[%s · %s · %.1f km]]></Text>
+		</Translation>
+		<Translation name="CP_cc_summary_headland">
+			<Text language="de"><![CDATA[%d Vorgewende]]></Text>
+			<Text language="en"><![CDATA[%d headland]]></Text>
+		</Translation>
+		<Translation name="CP_cc_summary_headlands">
+			<Text language="de"><![CDATA[%d Vorgewende]]></Text>
+			<Text language="en"><![CDATA[%d headlands]]></Text>
+		</Translation>
+		<Translation name="CP_cc_summary_row">
+			<Text language="de"><![CDATA[%d Reihe]]></Text>
+			<Text language="en"><![CDATA[%d row]]></Text>
+		</Translation>
+		<Translation name="CP_cc_summary_rows">
+			<Text language="de"><![CDATA[%d Reihen]]></Text>
+			<Text language="en"><![CDATA[%d rows]]></Text>
 		</Translation>
 		<Translation name="CP_cc_detail_area">
 			<Text language="de"><![CDATA[Fläche]]></Text>
@@ -3396,10 +3412,6 @@ TPS extension
 		<Translation name="CP_cc_detail_turns">
 			<Text language="de"><![CDATA[Wenden]]></Text>
 			<Text language="en"><![CDATA[Turns]]></Text>
-		</Translation>
-		<Translation name="CP_cc_detail_waypoints">
-			<Text language="de"><![CDATA[Wegpunkte]]></Text>
-			<Text language="en"><![CDATA[Waypoints]]></Text>
 		</Translation>
 		<Translation name="CP_cc_detail_workWidth">
 			<Text language="de"><![CDATA[Arbeitsbreite]]></Text>
@@ -3670,10 +3682,6 @@ TPS extension
 		<Translation name="CP_cc_saved_newFolder">
 			<Text language="de"><![CDATA[Neuer Ordner]]></Text>
 			<Text language="en"><![CDATA[New folder]]></Text>
-		</Translation>
-		<Translation name="CP_cc_saved_count">
-			<Text language="de"><![CDATA[%d Einträge]]></Text>
-			<Text language="en"><![CDATA[%d entries]]></Text>
 		</Translation>
 		<Translation name="CP_cc_saved_empty">
 			<Text language="de"><![CDATA[Hier ist noch nichts gespeichert.]]></Text>

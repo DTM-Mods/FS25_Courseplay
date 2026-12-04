@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-    <version>8.1.0.3-cc.9</version>
+    <version>8.1.0.3-cc.10</version>
 	<author>DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)</author>
 	<title>
 		<en>CourseCorrect</en>
@@ -49,6 +49,12 @@ Changelog 8.1.0.3
 - MP fix when starting a helper with an implements that is already unfolded.
 - Several bugfixes.
 
+Changelog 8.1.0.3-cc.10 (CourseCorrect)
+- Course summary: "1 headland" and "1 row" instead of "1 headlands".
+- Vehicle arrows at the edge of the panel's map stay fully on the map.
+- AutoDrive marker for a field: "Silo 7b" no longer counts as named after field 7.
+- Errors in AutoDrive's marker list or the plow offset now show in the log instead of being hidden.
+
 ]]>
 
 </en>
@@ -92,6 +98,12 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - Fix für den MP, wenn ein Helfer mit einem Geräte gestartet wird, welches bereits ausgeklappt ist.
 - Weitere kleine bugfixes.
+
+Changelog 8.1.0.3-cc.10 (CourseCorrect)
+- Kursübersicht: "1 Reihe" statt "1 Reihen".
+- Fahrzeugpfeile am Rand der Karte im Panel bleiben ganz auf der Karte.
+- AutoDrive-Ziel für ein Feld: "Silo 7b" gilt nicht mehr als nach Feld 7 benannt.
+- Fehler in der Zielliste von AutoDrive oder beim Pflug-Versatz stehen jetzt im Log, statt verborgen zu bleiben.
 
 ]]>
 </de>

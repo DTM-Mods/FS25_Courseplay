@@ -25,6 +25,8 @@ unloader): what the job does, how far it is and its settings. The minimized pane
   of waypoints on the outermost headland (at least 3), with half the work width added round it.
 - **COURSE-014** The summary under the map: "1.0 ha · 2 headlands · 24 rows · 3.1 km" (without an outline:
   "2 headlands · 24 rows · 3.1 km"). A click on it shows or hides the details (+ / -).
+- **COURSE-017** One headland or one row is counted in the singular in the summary: "1 headland", "1 row"
+  (texts of their own, `CP_cc_summary_headland` and `CP_cc_summary_row`, so every language can say it its way).
 - **COURSE-015** The details, label and value in two columns: Course (its name, when it has one), Waypoint
   (PANEL-031), Time left and Done at (while driving, when Courseplay gives a time), Area "0.99 ha", Length
   "2.5 km", Working "2.1 km", Headlands, Rows, Turns, Work width "6.0 m", and Vehicles when there is more than one.

@@ -10,8 +10,9 @@ free truck. Everything goes through AutoDrive's own send-to event and input, and
   edge; without an outline, when it is at most 40 m from a waypoint of the course.
 - **AD-003** The marker for a field is one of AutoDrive's destinations at most 400 m from the course's first
   waypoint: one whose name has the field's number in it (the field at that waypoint, or its farmland; a whole
-  number, so 1 doesn't match 12) before one inside or at most 15 m from the field's outline, before any other;
-  the nearest of the best kind there is. None in range: no marker.
+  number on its own, so 7 doesn't match 17 or "Silo 7b", while "Field 7" and "Field7" match) before one inside or
+  at most 15 m from the field's outline, before any other; the nearest of the best kind there is. None in range:
+  no marker.
 
 ## Start away from the field
 - **AD-010** Start, with AutoDrive there and the vehicle away from the course's field: AutoDrive is sent to the

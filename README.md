@@ -36,7 +36,15 @@ to its title, and the Fleet tab and the server need everyone on the same one.
 - Combines: "Call truck" lists the farm's free trucks nearest first and starts one as unloader, with an
   AutoDrive leg when it is far away.
 - Map arrows are clickable (enter that vehicle) and show the vehicle's name on hover.
-- Course generator: row overlap setting (center rows, 0-20 %).
+- Team tab: several vehicles work one field together, each on its own lane; Fill lanes, Start all / Stop all.
+- Course generator: row overlap setting (center rows, 0-20 %) and automatic headlands (set the headland
+  width, the number of headlands follows from the work width).
+- When lifted: keep running (vehicle setting, off by default): implements that were working stay switched
+  on while they are lifted in a turn.
+- Bale finder: routes stay on the field, a helper stuck on its way to a bale tries the next one and comes
+  back at it from another side, backing up stops at the field's edge, and a bale wrapper drives on to the
+  next bale while it wraps.
+- Dedicated servers: AutoDrive's hand-over to Courseplay starts the job on the server too.
 - Multiplayer: maps and statuses work on clients that never ran field detection.
 - Harvesters never unload into another harvester (two beet harvesters side by side used to wait on
   each other for good).
@@ -46,7 +54,8 @@ to its title, and the Fleet tab and the server need everyone on the same one.
 
 The panel lives in `scripts/gui/hud/CpModernHud.lua` and `scripts/gui/hud/CpHudDraw.lua`; the row overlap
 setting is in `scripts/courseGenerator/FieldworkContext.lua`; the drive-through logic is in
-`scripts/ai/ProximityController.lua` and `scripts/ai/CollisionGhost.lua`.
+`scripts/ai/ProximityController.lua` and `scripts/ai/CollisionGhost.lua`. What each of them must do is written
+down in `docs/specs/`.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/DTM-Mods/.github/main/assets/installation.jpg" alt="Installation" width="100%">

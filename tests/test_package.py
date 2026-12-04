@@ -74,6 +74,24 @@ def panel_texts_exist():
 
 
 @test
+def no_pcall_in_dtm_scripts():
+    for name in ["scripts/gui/hud/CpHudDraw.lua", "scripts/gui/hud/CpModernHud.lua", "scripts/ai/CollisionGhost.lua"]:
+        code = re.sub(r"--[^\n]*", "", read(name))
+        calls = re.findall(r"\b(x?pcall)\s*\(", code)
+        check(not calls, f"PKG-015 {name} calls no pcall or xpcall: {calls}")
+
+
+@test
+def no_dead_panel_texts():
+    source = read("scripts/gui/hud/CpModernHud.lua")
+    named = set(re.findall(r'"(CP_cc_[A-Za-z0-9_]+)"', source))
+    jobs = {"CP_cc_info_" + kind for kind in re.findall(r'self:drawHelperJob\("(\w+)"\)', source)}
+    keys = [k for k in TEXTS_EN if k.startswith("CP_cc_")]
+    dead = sorted(k for k in keys if k not in named and k not in jobs)
+    check(len(keys) > 150 and not dead, f"PKG-016 every CP_cc_ text in the English file is used: unused {dead}")
+
+
+@test
 def dtm_texts_in_every_language():
     keys = dtm_keys()
     check(len(keys) >= 200, f"PKG-012 DTM's keys are found ({len(keys)})")

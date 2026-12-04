@@ -25,6 +25,11 @@ DTM added in every language file, and the places in Courseplay's own code that h
   tooling makes the language files, with the German and English texts that `translation_de.xml` and
   `translation_en.xml` have (runs of spaces and line breaks aside), so making the language files again from it
   keeps every DTM text.
+- **PKG-015** The scripts DTM added (`CpHudDraw.lua`, `CpModernHud.lua`, `CollisionGhost.lua`) call no `pcall`
+  or `xpcall`: GIANTS' mod checks reject them, and they hide errors (in AutoDrive's API, in Courseplay's plow
+  controller) instead of showing them in the log.
+- **PKG-016** Every `CP_cc_` text in the English file is one the panel uses: named in `CpModernHud.lua`, or a
+  helper job's description `CP_cc_info_<job>` (PKG-011). No dead texts.
 
 ## Courseplay's hooks
 - **PKG-020** Courseplay's user settings file registers, loads and saves the panel's own values next to the

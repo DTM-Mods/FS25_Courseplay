@@ -163,7 +163,7 @@ def another_vehicles_course():
     check(lua.eval("hud.peek == o"), "FLEET-010 the Course button shows that vehicle's course")
     check(lua.eval("hasDrawnText('Other') and hasDrawnText('Working · 25%')"), "FLEET-010 its name and status")
     check(lua.eval("hasDrawnText('25% · 10/40')") and lua.eval("hud.plotShown") is True, "FLEET-010 its progress and map")
-    check(lua.eval("drawnContaining('headlands') ~= nil and hasDrawnText('Turns')"), "FLEET-010 summary and details")
+    check(lua.eval("drawnContaining('1 headland ·') ~= nil and hasDrawnText('Turns')"), "FLEET-010 summary and details")
     check(lua.eval("hasDrawnText('Field 9')"), "FLEET-010 its details (its course name)")
     lua.execute("clickText(hud, 'Enter vehicle')")
     check(lua.eval("g_localPlayer.entered[1] == o"), "FLEET-011 Enter vehicle enters it")

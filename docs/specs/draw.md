@@ -43,6 +43,8 @@ bottom left). Client only; nothing here changes the game.
   (`plot.markers`: vehicle, position, size, inside the box or not). Deleted vehicles are left out.
 - **DRAW-018** The other lanes of a team course are drawn under the vehicle's own course in their lane color at
   0.5 alpha, 0.8 times as thick, in pieces of 30 px.
+- **DRAW-019** An arrow held at the map's edge (DRAW-016, DRAW-017) stays on the map as a whole: its middle is
+  at least half the arrow's size from every edge of the box, so no part of it sticks out.
 
 ## Lifetime
 - **DRAW-040** The overlays (pixel, disc, both arrows) are made the first time they are drawn and deleted when
