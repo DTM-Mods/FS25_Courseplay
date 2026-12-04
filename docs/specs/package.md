@@ -21,6 +21,10 @@ DTM added in every language file, and the places in Courseplay's own code that h
   file of the mod.
 - **PKG-013** The unit tests of upstream (`scripts/test`, `scripts/courseGenerator/test`,
   `scripts/pathfinder/test`) are left out of the zip by `.modignore`.
+- **PKG-014** Every text key DTM added (PKG-012) is in `config/MasterTranslations.xml`, from which upstream's
+  tooling makes the language files, with the German and English texts that `translation_de.xml` and
+  `translation_en.xml` have (runs of spaces and line breaks aside), so making the language files again from it
+  keeps every DTM text.
 
 ## Courseplay's hooks
 - **PKG-020** Courseplay's user settings file registers, loads and saves the panel's own values next to the

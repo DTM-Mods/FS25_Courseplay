@@ -86,6 +86,25 @@ def dtm_texts_in_every_language():
 
 
 @test
+def dtm_texts_in_master_translations():
+    master = {}
+    for t in xml("config/MasterTranslations.xml").iter("Translation"):
+        master[t.get("name")] = {x.get("language"): x.text or "" for x in t.findall("Text")}
+    keys = dtm_keys()
+    missing = [k for k in keys if k not in master]
+    check(len(keys) >= 200 and not missing,
+          f"PKG-014 every key DTM added is in MasterTranslations.xml ({len(keys)} keys): missing {missing[:5]}")
+
+    def same(a, b):
+        return re.sub(r"\s+", " ", a or "").strip() == re.sub(r"\s+", " ", b or "").strip()
+
+    for lang in ("en", "de"):
+        texts = l10n(lang)
+        differ = [k for k in keys if k in master and not same(master[k].get(lang), texts.get(k))]
+        check(not differ, f"PKG-014 MasterTranslations.xml has translation_{lang}.xml's texts of DTM's keys: differ {differ[:5]}")
+
+
+@test
 def upstream_tests_left_out():
     rules = [l.strip() for l in read(".modignore").splitlines() if l.strip() and not l.startswith("#")]
     for folder in ["scripts/test/*", "scripts/courseGenerator/test/*", "scripts/pathfinder/test/*"]:

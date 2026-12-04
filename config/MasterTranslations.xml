@@ -3568,8 +3568,8 @@ TPS extension
 			<Text language="en"><![CDATA[+%d more]]></Text>
 		</Translation>
 		<Translation name="CP_cc_unloader_noField">
-			<Text language="de"><![CDATA[Sein Feld erscheint hier, sobald es auf der Karte gesetzt und gefunden ist.]]></Text>
-			<Text language="en"><![CDATA[Its field shows here once the field is set on the map and found.]]></Text>
+			<Text language="de"><![CDATA[Sein Feld erscheint hier, sobald es auf der Karte gesetzt ist oder es an einem Feld steht, das ein Courseplay-Mähdrescher bearbeitet.]]></Text>
+			<Text language="en"><![CDATA[Its field shows here once the field is set on the map, or when it stands at a field a Courseplay combine is working.]]></Text>
 		</Translation>
 	</Category>
 	<Category name="CourseCorrectHeadlands">
@@ -4050,6 +4050,118 @@ TPS extension
 		<Translation name="CP_cc_team_changed">
 			<Text language="de"><![CDATA[Einstellungen geändert: neuen Kurs erstellen.]]></Text>
 			<Text language="en"><![CDATA[Settings changed: make a new course.]]></Text>
+		</Translation>
+	</Category>
+	<Category name="CourseCorrectDriveThrough">
+		<Translation name="CP_global_setting_driveThroughWhenBlocked_title">
+			<Text language="de"><![CDATA[Durch Hindernisse hindurchfahren]]></Text>
+			<Text language="en"><![CDATA[Drive through what blocks the helper]]></Text>
+		</Translation>
+		<Translation name="CP_global_setting_driveThroughWhenBlocked_tooltip">
+			<Text language="de"><![CDATA[Ein Helfer, den ein Fahrzeug oder ein Objekt 10 Sekunden lang aufhält, ohne dass sich das Hindernis selbst bewegt, kollidiert nicht mehr damit und fährt hindurch, bis er frei ist. Löst die Blockade zweier Drescher oder eines Helfers und einer abgestellten Maschine.]]></Text>
+			<Text language="en"><![CDATA[A helper that a vehicle or an object has held up for 10 seconds, while that obstacle does not move itself, stops colliding with it and drives through it until it is clear. Gets two harvesters, or a helper and a parked machine, out of a deadlock.]]></Text>
+		</Translation>
+	</Category>
+	<Category name="CourseCorrectFleet">
+		<Translation name="CP_cc_tab_fleet">
+			<Text language="de"><![CDATA[Fuhrpark]]></Text>
+			<Text language="en"><![CDATA[Fleet]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_empty">
+			<Text language="de"><![CDATA[Kein Courseplay- oder AutoDrive-Fahrzeug auf dem Hof.]]></Text>
+			<Text language="en"><![CDATA[No Courseplay or AutoDrive vehicle on the farm.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_idle">
+			<Text language="de"><![CDATA[Steht]]></Text>
+			<Text language="en"><![CDATA[Idle]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_you">
+			<Text language="de"><![CDATA[(du)]]></Text>
+			<Text language="en"><![CDATA[(you)]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_count">
+			<Text language="de"><![CDATA[%d von %d arbeiten]]></Text>
+			<Text language="en"><![CDATA[%d of %d working]]></Text>
+		</Translation>
+		<Translation name="CP_cc_btn_goToCombine">
+			<Text language="de"><![CDATA[Zum Drescher]]></Text>
+			<Text language="en"><![CDATA[Go to combine]]></Text>
+		</Translation>
+		<Translation name="CP_cc_go_unloaderSent">
+			<Text language="de"><![CDATA[AutoDrive fährt es zu %s, von dort fährt es den Drescher ab.]]></Text>
+			<Text language="en"><![CDATA[AutoDrive takes it to %s, it unloads the combine from there.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_btn_callTruck">
+			<Text language="de"><![CDATA[Abfahrer rufen]]></Text>
+			<Text language="en"><![CDATA[Call truck]]></Text>
+		</Translation>
+		<Translation name="CP_cc_call_ask">
+			<Text language="de"><![CDATA[Welcher Abfahrer soll kommen?]]></Text>
+			<Text language="en"><![CDATA[Which truck should come?]]></Text>
+		</Translation>
+		<Translation name="CP_cc_call_none">
+			<Text language="de"><![CDATA[Kein freier Abfahrer mit Anhänger auf dem Hof.]]></Text>
+			<Text language="en"><![CDATA[No free truck with a trailer on the farm.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_call_started">
+			<Text language="de"><![CDATA[%s fährt hier jetzt ab.]]></Text>
+			<Text language="en"><![CDATA[%s unloads here now.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_call_sent">
+			<Text language="de"><![CDATA[AutoDrive bringt %s zu %s, von dort fährt es den Drescher ab.]]></Text>
+			<Text language="en"><![CDATA[AutoDrive brings %s to %s, it unloads the combine from there.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_call_noWay">
+			<Text language="de"><![CDATA[%s hat keinen AutoDrive-Punkt an diesem Feld, fahre es erst her.]]></Text>
+			<Text language="en"><![CDATA[%s has no AutoDrive marker near this field, drive it here first.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_call_failed">
+			<Text language="de"><![CDATA[%s konnte nicht starten.]]></Text>
+			<Text language="en"><![CDATA[%s could not start.]]></Text>
+		</Translation>
+		<Translation name="CP_cc_progress_doneAt">
+			<Text language="de"><![CDATA[fertig %s]]></Text>
+			<Text language="en"><![CDATA[done %s]]></Text>
+		</Translation>
+		<Translation name="CP_cc_detail_doneAt">
+			<Text language="de"><![CDATA[Fertig um]]></Text>
+			<Text language="en"><![CDATA[Done at]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_tank">
+			<Text language="de"><![CDATA[%s %d %%]]></Text>
+			<Text language="en"><![CDATA[%s %d %%]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_tankEmpty">
+			<Text language="de"><![CDATA[Leer]]></Text>
+			<Text language="en"><![CDATA[Empty]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_fuel">
+			<Text language="de"><![CDATA[Kraftstoff %d %%]]></Text>
+			<Text language="en"><![CDATA[Fuel %d %%]]></Text>
+		</Translation>
+		<Translation name="CP_cc_fleet_course">
+			<Text language="de"><![CDATA[Kurs]]></Text>
+			<Text language="en"><![CDATA[Course]]></Text>
+		</Translation>
+		<Translation name="CP_cc_peek_enter">
+			<Text language="de"><![CDATA[Einsteigen]]></Text>
+			<Text language="en"><![CDATA[Enter vehicle]]></Text>
+		</Translation>
+		<Translation name="CP_cc_saved_onField">
+			<Text language="de"><![CDATA[Feld %d: %d Kurse]]></Text>
+			<Text language="en"><![CDATA[Field %d: %d courses]]></Text>
+		</Translation>
+		<Translation name="CP_cc_saved_scanning">
+			<Text language="de"><![CDATA[Kurse werden gelesen...]]></Text>
+			<Text language="en"><![CDATA[Reading the courses...]]></Text>
+		</Translation>
+		<Translation name="CP_cc_saved_field">
+			<Text language="de"><![CDATA[Feld %d]]></Text>
+			<Text language="en"><![CDATA[Field %d]]></Text>
+		</Translation>
+		<Translation name="CP_cc_saved_widthDiffers">
+			<Text language="de"><![CDATA[Geladen. Der Kurs ist %.1f m breit, das Gerät %.1f m.]]></Text>
+			<Text language="en"><![CDATA[Loaded. The course is %.1f m wide, the implement %.1f m.]]></Text>
 		</Translation>
 	</Category>
 </Translations>
