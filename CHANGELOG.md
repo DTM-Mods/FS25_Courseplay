@@ -3,6 +3,22 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.11
+
+- Return to starting point (and Restart course at the end): the drive back to the first waypoint is
+  cut into pieces of at most 50 m. The pathfinder could make straight pieces of 100 m and more across
+  open field, and Courseplay stops a helper that is more than 50 m from both ends of the piece it
+  drives, so sprayers and other helpers stopped with "vehicle off track" halfway back, right on the line.
+- Harvesters never unload into a harvester, now for real: the check came too late (after the game had already
+  picked the other harvester as the target, and pipes that unload by themselves never reached it), so two
+  harvesters side by side still opened their pipes over each other and stopped. It now drops the other harvester
+  before the game takes it as a target, also for harvesters pulled by a tractor. The pipe also closes again when
+  the only thing beside it is another harvester.
+- Harvesters drive through each other: when two harvesters Courseplay drives come within 10 m of each other
+  (header included), they stop colliding with each other and stop braking for each other, wheels included, and
+  both keep going. They are solid again once they are more than 12 m apart. While that lasts, their wheels pass
+  through every vehicle. Follows the setting *Drive through what blocks the helper*.
+
 ## 8.1.0.3-cc.10
 
 - Course summary: one headland or one row now reads "1 headland" and "1 row", not "1 headlands".

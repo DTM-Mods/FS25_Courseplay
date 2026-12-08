@@ -110,6 +110,7 @@ function AIDriveStrategyCombineCourse:init(task, job)
 end
 
 function AIDriveStrategyCombineCourse:delete()
+    CpHarvesterGhost.unregister(self.vehicle)
     self.pocketHelperNode:destroy()
     AIDriveStrategyFieldWorkCourse.delete(self)
 end
@@ -220,6 +221,9 @@ end
 
 function AIDriveStrategyCombineCourse:update(dt)
     AIDriveStrategyFieldWorkCourse.update(self, dt)
+    -- CourseCorrect: harvesters within 10 m of each other drive through each other
+    CpHarvesterGhost.register(self.vehicle)
+    CpHarvesterGhost.update(self.vehicle)
     self:updateChopperFillType()
     self:onDraw()
 end

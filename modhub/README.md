@@ -50,10 +50,10 @@ CourseCorrect is an edition of Courseplay, the long-running automation mod by th
 
 How to use: Courseplay menu > Settings > Global > HUD style: CourseCorrect (Classic brings the old HUD back).
 
-Changelog 8.1.0.3 (CourseCorrect build 10):
-- Course summary: "1 headland" and "1 row" instead of "1 headlands".
-- Vehicle arrows at the edge of the panel's map stay fully on the map.
-- AutoDrive marker for a field: "Silo 7b" no longer counts as named after field 7.
+Changelog 8.1.0.3 (CourseCorrect build 11):
+- Return to starting point: the drive back no longer stops with "vehicle off track" on a long straight stretch.
+- Harvesters side by side no longer unload into each other and stop.
+- Harvesters within 10 m of each other drive through each other and keep going.
 ```
 
 ## Description German
@@ -73,10 +73,10 @@ CourseCorrect ist eine Ausgabe von Courseplay, dem bewährten Automatisierungs-M
 
 Bedienung: Courseplay-Menü > Einstellungen > Global > HUD-Stil: CourseCorrect (Classic bringt das alte HUD zurück).
 
-Changelog 8.1.0.3 (CourseCorrect Build 10):
-- Kursübersicht: "1 Reihe" statt "1 Reihen".
-- Fahrzeugpfeile am Rand der Karte im Panel bleiben ganz auf der Karte.
-- AutoDrive-Ziel für ein Feld: "Silo 7b" gilt nicht mehr als nach Feld 7 benannt.
+Changelog 8.1.0.3 (CourseCorrect Build 11):
+- Zurück zum Startpunkt: die Rückfahrt hält auf einer langen geraden Strecke nicht mehr mit "vom Kurs abgekommen" an.
+- Erntemaschinen nebeneinander tanken nicht mehr ineinander ab und bleiben nicht mehr stehen.
+- Erntemaschinen, die sich auf 10 m nähern, fahren durcheinander hindurch und arbeiten weiter.
 ```
 
 ## Description French
@@ -96,16 +96,16 @@ CourseCorrect est une édition de Courseplay, le mod d'automatisation de l'équi
 
 Utilisation : menu Courseplay > Réglages > Global > Style du HUD : CourseCorrect (Classic rétablit l'ancien HUD).
 
-Changelog 8.1.0.3 (CourseCorrect build 10) :
-- Résumé du parcours : une seule tournière ou un seul passage s'affiche au singulier.
-- Les flèches des véhicules au bord de la carte du panneau restent entièrement sur la carte.
-- Repère AutoDrive d'un champ : « Silo 7b » ne compte plus comme nommé d'après le champ 7.
+Changelog 8.1.0.3 (CourseCorrect build 11) :
+- Retour au point de départ : le trajet de retour ne s'arrête plus avec « hors parcours » sur une longue ligne droite.
+- Les moissonneuses côte à côte ne se vident plus l'une dans l'autre et ne s'arrêtent plus.
+- Les moissonneuses à moins de 10 m l'une de l'autre se traversent et continuent leur travail.
 ```
 
 ## Before uploading
 
 - This is a fork of Courseplay by the Courseplay dev team, which is already on ModHub. ModHub rejects copies of existing mods, so this needs the Courseplay team's permission; the zip name `FS25_Courseplay` and version 8.1.0.3 are the same as the official mod's.
-- The version in modDesc.xml is `8.1.0.3-cc.10`; the suffix `-cc.10` was dropped because the form only takes four numbers (it is kept in the changelog line).
+- The version in modDesc.xml is `8.1.0.3-cc.11`; the suffix `-cc.11` was dropped because the form only takes four numbers (it is kept in the changelog line).
 - 363 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). Upstream's unit tests are left out (`.modignore`). All Lua files are under 0.5 MB. Upstream Courseplay's own code still calls `xpcall` (`CpUtil.lua`, `CourseGeneratorInterface.lua`), which ModHub doesn't accept.
 - 76 of the mod's 744 French texts are still in English, many of them the CourseCorrect panel and the new settings (German is complete apart from 2).
 - The mod's own modDesc.xml still has the original Courseplay description (with HTML links, English and German only, no CourseCorrect features), and its Czech, Chinese, Hungarian, Japanese and Korean titles still say Courseplay.

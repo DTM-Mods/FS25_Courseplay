@@ -292,6 +292,10 @@ end
 
 ---@return boolean true if the obstacle the sensor sees is the one we are driving through
 function ProximityController:isGhosted(vehicle, object, objectId)
+    if vehicle ~= nil and CpHarvesterGhost ~= nil and CpHarvesterGhost.isPaired(self.vehicle, vehicle) then
+        -- two harvesters within 10 m of each other drive through each other (CpHarvesterGhost)
+        return true
+    end
     local ghost = self.ghost
     if ghost == nil then
         return false

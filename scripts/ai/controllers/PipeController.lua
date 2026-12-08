@@ -136,7 +136,7 @@ end
 ---@param checkForObjectsUnderPipe boolean check if there is a trigger object (like a trailer) under the pipe and
 ---                                        only close if there aren't any
 function PipeController:closePipe(checkForObjectsUnderPipe)
-    local okToClose = self.pipeSpec.numObjectsInTriggers <= 0 or not checkForObjectsUnderPipe
+    local okToClose = not checkForObjectsUnderPipe or not self:isSomethingInRange()
     if self:needToOpenPipe() and okToClose and self.implement:getIsPipeStateChangeAllowed(PipeController.PIPE_STATE_CLOSED) and -- only close when there are nothing under the pipe
             self.pipeSpec.currentState ~= PipeController.PIPE_STATE_MOVING and
             self.pipeSpec.currentState ~= PipeController.PIPE_STATE_CLOSED then
@@ -164,9 +164,14 @@ function PipeController:getFillType()
     return nil
 end
 
----@return boolean true if some object is in the range
+---@return boolean true if some object is in the range (another harvester doesn't count, see isHarvester())
 function PipeController:isSomethingInRange()
-    return self.pipeSpec.numObjectsInTriggers > 0
+    for object, value in pairs(self.pipeSpec.objectsInTriggers or {}) do
+        if value > 0 and not PipeController.isHarvester(object) then
+            return true
+        end
+    end
+    return false
 end
 
 --- Is this object (the one with the fill unit in our pipe's range) a harvester? A beet harvester's bunker accepts
@@ -848,13 +853,32 @@ function PipeController:debug(...)
     ImplementController.debug(self, ...)    
 end
 
---- The game discharges into whatever fillable object is under an open pipe, another harvester's bunker included.
---- A Courseplay driven harvester never unloads into a harvester: the raycast hit is dropped, as if nothing was there.
-function PipeController.handleDischargeRaycast(dischargeable, superFunc, dischargeNode, hitObject, hitShape, hitDistance, hitFillUnitIndex, hitTerrain)
-    if hitObject ~= nil and dischargeable.spec_combine ~= nil and PipeController.isHarvester(hitObject) and
-            dischargeable.getIsCpActive and dischargeable:getIsCpActive() then
-        return superFunc(dischargeable, dischargeNode, nil, nil, hitDistance, nil, hitTerrain)
-    end
-    return superFunc(dischargeable, dischargeNode, hitObject, hitShape, hitDistance, hitFillUnitIndex, hitTerrain)
+--- Is Courseplay driving this vehicle, on its own or pulled by a vehicle Courseplay drives (a towed harvester)?
+function PipeController.isDrivenByCp(vehicle)
+    local rootVehicle = vehicle.getRootVehicle and vehicle:getRootVehicle() or vehicle
+    return rootVehicle ~= nil and rootVehicle.getIsCpActive ~= nil and rootVehicle:getIsCpActive() == true
 end
-Dischargeable.handleDischargeRaycast = Utils.overwrittenFunction(Dischargeable.handleDischargeRaycast, PipeController.handleDischargeRaycast)
+
+--- The game discharges into whatever fillable object is under an open pipe, another harvester's bunker included.
+--- A Courseplay driven harvester never unloads into a harvester: when the pipe's raycast is finished and what it
+--- hit is a harvester, the hit is dropped before the game stores it as the discharge target, as if nothing was there
+--- (the distance and the terrain hit stay). The game's own handling (Pipe:handleDischargeRaycast starts and stops an
+--- automatic discharge, getDischargeTargetObject, discharge) then sees no object.
+function PipeController.finishDischargeRaycast(dischargeable, superFunc, ...)
+    local spec = dischargeable.spec_dischargeable
+    local node = spec and spec.currentRaycastDischargeNode
+    if node ~= nil and dischargeable.spec_combine ~= nil and
+            (PipeController.isHarvester(node.raycastDischargeObject) or (node.raycastDischargeObject == nil and
+                    PipeController.isHarvester(node.raycastDischargeHitObject))) and
+            PipeController.isDrivenByCp(dischargeable) then
+        node.raycastDischargeObject = nil
+        node.raycastDischargeShape = nil
+        node.raycastDischargeFillUnitIndex = nil
+        node.raycastDischargeHitObject = nil
+        node.raycastDischargeHitObjectUnitIndex = nil
+        node.raycastDischargeHit = false
+        node.raycastDischargeFailedReason = nil
+    end
+    return superFunc(dischargeable, ...)
+end
+Dischargeable.finishDischargeRaycast = Utils.overwrittenFunction(Dischargeable.finishDischargeRaycast, PipeController.finishDischargeRaycast)

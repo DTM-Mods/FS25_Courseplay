@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-    <version>8.1.0.3-cc.10</version>
+    <version>8.1.0.3-cc.11</version>
 	<author>DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)</author>
 	<title>
 		<en>CourseCorrect</en>
@@ -48,6 +48,11 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - MP fix when starting a helper with an implements that is already unfolded.
 - Several bugfixes.
+
+Changelog 8.1.0.3-cc.11 (CourseCorrect)
+- Return to starting point: the drive back is cut into pieces of at most 50 m, so the helper no longer stops with "vehicle off track" on a long straight stretch across the field.
+- Harvesters side by side no longer unload into each other and stop; the pipe closes when only a harvester is beside it.
+- Harvesters within 10 m of each other drive through each other (header and wheels included) and keep going.
 
 Changelog 8.1.0.3-cc.10 (CourseCorrect)
 - Course summary: "1 headland" and "1 row" instead of "1 headlands".
@@ -98,6 +103,11 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - Fix für den MP, wenn ein Helfer mit einem Geräte gestartet wird, welches bereits ausgeklappt ist.
 - Weitere kleine bugfixes.
+
+Changelog 8.1.0.3-cc.11 (CourseCorrect)
+- Zurück zum Startpunkt: die Rückfahrt wird in Stücke von höchstens 50 m geteilt, damit der Helfer auf einer langen geraden Strecke über das Feld nicht mehr mit "vom Kurs abgekommen" anhält.
+- Erntemaschinen nebeneinander tanken nicht mehr ineinander ab und bleiben nicht mehr stehen; das Rohr klappt ein, wenn nur eine Erntemaschine daneben ist.
+- Erntemaschinen, die sich auf 10 m nähern, fahren durcheinander hindurch (Schneidwerk und Räder eingeschlossen) und arbeiten weiter.
 
 Changelog 8.1.0.3-cc.10 (CourseCorrect)
 - Kursübersicht: "1 Reihe" statt "1 Reihen".
@@ -216,6 +226,7 @@ Changelog 8.1.0.3-cc.10 (CourseCorrect)
 		<sourceFile filename="scripts/ai/CpJobStart.lua"/>
 		<sourceFile filename="scripts/ai/CollisionGhost.lua"/>
 		<sourceFile filename="scripts/ai/ProximityController.lua"/>
+		<sourceFile filename="scripts/ai/HarvesterGhost.lua"/>
 		<sourceFile filename="scripts/ai/FieldWorkerProximityController.lua"/>
 		<sourceFile filename="scripts/ai/CollisionAvoidanceController.lua"/>
 		<sourceFile filename="scripts/ai/AIMessages.lua"/>

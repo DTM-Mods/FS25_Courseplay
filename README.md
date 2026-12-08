@@ -50,11 +50,15 @@ to its title, and the Fleet tab and the server need everyone on the same one.
   each other for good).
 - Drive through what blocks the helper (global setting, on by default): a helper held up for 10
   seconds by a vehicle or an object that does not move stops colliding with it and drives through. A
-  helper whose unloading pipe has caught on something beside it drives the pipe through it.
+  helper whose unloading pipe has caught on something beside it drives the pipe through it. Two
+  harvesters Courseplay drives that come within 10 m of each other drive through each other at once
+  (headers and wheels included) until they are 12 m apart.
+- Return to starting point: the drive back is cut into pieces of at most 50 m, so the helper doesn't stop
+  with "vehicle off track" on a long straight stretch.
 
 The panel lives in `scripts/gui/hud/CpModernHud.lua` and `scripts/gui/hud/CpHudDraw.lua`; the row overlap
 setting is in `scripts/courseGenerator/FieldworkContext.lua`; the drive-through logic is in
-`scripts/ai/ProximityController.lua` and `scripts/ai/CollisionGhost.lua`. What each of them must do is written
+`scripts/ai/ProximityController.lua`, `scripts/ai/CollisionGhost.lua` and (harvesters) `scripts/ai/HarvesterGhost.lua`. What each of them must do is written
 down in `docs/specs/`.
 
 <p align="center">

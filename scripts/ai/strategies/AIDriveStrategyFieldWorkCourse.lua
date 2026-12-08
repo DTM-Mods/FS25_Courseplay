@@ -532,11 +532,36 @@ function AIDriveStrategyFieldWorkCourse:returnToStartAfterDone()
     end
 end
 
+--- CourseCorrect: the longest piece of the drive back to the first waypoint, in meters. The pure pursuit controller
+--- stops the helper ("vehicle off track") when it is more than 50 m from both ends of the piece it drives, which on
+--- a piece longer than 100 m happens even on the line; the pathfinder's open-field pieces can be that long.
+AIDriveStrategyFieldWorkCourse.maxReturnSegmentLength = 50
+
+--- CourseCorrect: splits every piece of the return path (points in game coordinates, x/z) that is longer than
+--- maxReturnSegmentLength into equal pieces; the points added drive in the gear of the piece's end point.
+function AIDriveStrategyFieldWorkCourse.splitReturnPath(points)
+    local maxLength = AIDriveStrategyFieldWorkCourse.maxReturnSegmentLength
+    local result = {}
+    for i, p in ipairs(points) do
+        local prev = points[i - 1]
+        if prev then
+            local dx, dz = p.x - prev.x, p.z - prev.z
+            local n = math.ceil(math.sqrt(dx * dx + dz * dz) / maxLength)
+            for k = 1, n - 1 do
+                table.insert(result, {x = prev.x + dx * k / n, z = prev.z + dz * k / n, gear = p.gear, rev = p.rev})
+            end
+        end
+        table.insert(result, p)
+    end
+    return result
+end
+
 function AIDriveStrategyFieldWorkCourse:onPathfindingDoneToReturnToStart(path)
     if path and #path > 2 then
         self:debug('Pathfinding to return to start finished with %d waypoints (%d ms)',
                 #path, g_currentMission.time - (self.pathfindingStartedAt or 0))
-        local returnCourse = Course(self.vehicle, CpMathUtil.pointsToGameInPlace(path), true)
+        local returnCourse = Course(self.vehicle,
+                AIDriveStrategyFieldWorkCourse.splitReturnPath(CpMathUtil.pointsToGameInPlace(path)), true)
         if self.settings.restartCourseAtEnd:getValue() then
             self:debug('Returning to the first waypoint and then restarting the fieldwork course')
             self:startAlignmentTurn(self.fieldWorkCourse, 1, returnCourse)

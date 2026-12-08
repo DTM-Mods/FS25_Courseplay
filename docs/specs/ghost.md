@@ -32,6 +32,25 @@ something beside it drives the pipe through it. Server side only, like all helpe
 - **GHOST-016** When the driver stops (its strategy is deleted), any driving through ends and the masks are
   restored.
 
+## Harvesters drive through each other
+- **GHOST-040** When any part of a harvester Courseplay drives (the harvester and everything attached to it, its
+  header included; bounding circles) is within 10 m of any part of another harvester Courseplay drives, the two
+  stop colliding with each other at once, without waiting to be blocked: every component of one with every
+  component of the other (`setPairCollision`), nothing else.
+- **GHOST-041** Their wheels too: while a harvester is in such a pair, the VEHICLE flag is left out of the mask
+  the game builds its wheel shapes with (`WheelPhysics:updateBase`) and the shapes are rebuilt; with no pair left,
+  the wheel's own mask comes back. (Its wheels pass through every vehicle while that lasts.)
+- **GHOST-042** While paired, each one's sensors ignore the other: it doesn't slow down or stop for it.
+- **GHOST-043** The pair is solid again when they are more than 12 m apart, when either one is gone, or when the
+  setting is off. When Courseplay stops driving one of them, the pair stays until they are apart while the other
+  one is still driven by Courseplay, and ends at once otherwise.
+- **GHOST-044** Each harvester checks the others at most every half second, only on the server, and only with
+  "Drive through what blocks the helper" on (GHOST-001). A harvester the player drives stays solid.
+- **GHOST-045** Two harvesters working side by side drive past each other without stopping or catching. [manual]
+- **GHOST-046** The harvester's drive strategy (`AIDriveStrategyCombineCourse`, combines and choppers) registers
+  its vehicle and checks on every update and unregisters it when it is deleted; modDesc loads
+  `scripts/ai/HarvesterGhost.lua` right after `scripts/ai/ProximityController.lua`.
+
 ## Shared masks
 - **GHOST-020** A shape's mask is remembered from before the first change; with two helpers driving through each
   other's shapes, each one's removed groups stay removed until it is done, and the original mask comes back only

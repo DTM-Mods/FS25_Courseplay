@@ -1,9 +1,19 @@
 """Drive through what blocks the helper (docs/specs/ghost.md, GHOST). Runs CollisionGhost.lua, ProximitySensor.lua,
-ProximityController.lua and AIDriveStrategyCourse.lua as shipped; the sensor packs the controller makes are
+ProximityController.lua, HarvesterGhost.lua and AIDriveStrategyCourse.lua as shipped; the sensor packs the controller makes are
 stand-ins that report what the test puts in SENSE, the world is tests/lua/stubs.lua's nodes."""
-from harness import check, runtime, test
+import re
+
+from harness import check, function_source, read, runtime, test
 
 ENV = """
+-- the engine's pair collision: PAIRS["<node>_<node>"] = what it was last set to
+PAIRS = {}
+function setPairCollision(a, b, on) PAIRS[math.min(a, b) .. "_" .. math.max(a, b)] = on end
+-- the game's wheel shape: built with the wheel's mask (WheelPhysics.lua 567)
+WheelPhysics = {COLLISION_MASK = 255}
+function WheelPhysics.updateBase(physics)
+    physics.builtWith = physics.collisionMask or physics.configCollisionMask or WheelPhysics.COLLISION_MASK
+end
 CpDebug = {DBG_TRAFFIC = 1}
 CpUtil = {debugVehicle = function() end, getName = function(v) return v and v.name or "?" end}
 CpMathUtil = {divide = function(a, b) return b ~= 0 and a / b or 0 end}
@@ -66,7 +76,7 @@ end
 """
 
 FILES = ["scripts/ai/CollisionGhost.lua", "scripts/ai/ProximitySensor.lua", "scripts/ai/ProximityController.lua",
-         "scripts/ai/strategies/AIDriveStrategyCourse.lua"]
+         "scripts/ai/HarvesterGhost.lua", "scripts/ai/strategies/AIDriveStrategyCourse.lua"]
 
 
 def ghost_runtime():
@@ -398,3 +408,134 @@ def pipe_ghost_ends():
     check(lua.eval("pc.ghost ~= nil"), "GHOST-031 8 s at least")
     lua.execute("me = vehicle({name = 'me'}); withPipe(me); pc = controller(me); run(pc, 10100); run(pc, 90200)")
     check(lua.eval("pc.ghost") is None, "GHOST-031 after 90 s")
+
+
+HARVESTERS = """
+CpHarvesterGhost.harvesters, CpHarvesterGhost.ghostPairs, CpHarvesterGhost.nodePairCounts = {}, {}, {}
+CpHarvesterGhost.lastCheck = {}
+--- a harvester (8 x 3 m, so 4 m radius) at x with two wheels, one with a mask of its own
+function harvesterAt(name, x)
+    local v = vehicle({name = name, x = x, z = 0})
+    v.spec_wheels = {wheels = {{physics = {}}, {physics = {collisionMask = 255 - CollisionFlag.TREE}}}}
+    return v
+end
+--- half a second and more later, each of these harvesters checks the others
+function tick(...)
+    g_time = g_time + 600
+    for _, v in ipairs({...}) do CpHarvesterGhost.update(v) end
+end
+function pairOf(a, b) return PAIRS[math.min(a, b) .. "_" .. math.max(a, b)] end
+function rebuild(v) for _, w in ipairs(v.spec_wheels.wheels) do WheelPhysics.updateBase(w.physics) end end
+function built(v, i) return v.spec_wheels.wheels[i].physics.builtWith end
+"""
+
+
+def harvester_runtime():
+    lua = ghost_runtime()
+    lua.execute(HARVESTERS)
+    return lua
+
+
+@test
+def harvesters_within_10_m_drive_through_each_other():
+    lua = harvester_runtime()
+    lua.execute("""
+        A = harvesterAt("A", 0); B = harvesterAt("B", 17)
+        header = vehicle({name = "header", x = 0, z = 0}); table.insert(A.attached, header)
+        CpHarvesterGhost.register(A); CpHarvesterGhost.register(B)
+        tick(A)
+    """)
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B) and CpHarvesterGhost.isPaired(B, A)"),
+          "GHOST-040 a 9 m gap between two Courseplay harvesters: they ghost each other at once")
+    check(lua.eval("pairOf(A.rootNode, B.rootNode)") is False and lua.eval("pairOf(header.rootNode, B.rootNode)") is False,
+          "GHOST-040 every component of one with every component of the other, the header included")
+    check(lua.eval("mask(A.part)") == 255 and lua.eval("mask(B.part)") == 255,
+          "GHOST-040 nothing else: their collision masks stay")
+    lua.execute("rebuild(A); rebuild(B)")
+    check(not lua.eval("math.floor(built(A, 1) / CollisionFlag.VEHICLE) % 2 == 1")
+          and not lua.eval("math.floor(built(B, 1) / CollisionFlag.VEHICLE) % 2 == 1"),
+          "GHOST-041 both harvesters' wheels are built without the vehicle group")
+    check(lua.eval("built(A, 2)") == lua.eval("255 - CollisionFlag.TREE - CollisionFlag.VEHICLE"),
+          "GHOST-041 a wheel's own mask stays, without the vehicle group")
+    check(lua.eval("A.spec_wheels.wheels[1].physics.collisionMask") is None,
+          "GHOST-041 the wheel's mask setting itself isn't changed")
+    lua.execute("pc = controller(A); SENSE = {d = 1, vehicle = B, object = B, objectId = B.part}")
+    check(lua.eval("run(pc, 100)") == 10, "GHOST-042 the sensors ignore the other harvester: full speed")
+    lua.execute("third = vehicle({name = 'third', x = 3, z = 3}); SENSE = {d = 1, vehicle = third, objectId = third.part}")
+    check(lua.eval("run(pc, 100)") == 0, "GHOST-042 any other vehicle still stops it")
+
+
+@test
+def harvesters_solid_again_when_apart():
+    lua = harvester_runtime()
+    lua.execute("""
+        A = harvesterAt("A", 0); B = harvesterAt("B", 19)
+        CpHarvesterGhost.register(A); CpHarvesterGhost.register(B)
+        tick(A, B)
+    """)
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False, "GHOST-040 an 11 m gap: not yet")
+    lua.execute("moveTo(B, 17, 0); tick(A, B); moveTo(B, 19, 0); tick(A, B)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)"), "GHOST-043 paired, 11 m apart again: still ghosted (up to 12 m)")
+    lua.execute("moveTo(B, 21, 0); g_time = g_time + 100; CpHarvesterGhost.update(A)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)"), "GHOST-044 at most every half second")
+    lua.execute("tick(A); rebuild(A); rebuild(B)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False and lua.eval("pairOf(A.rootNode, B.rootNode)") is True,
+          "GHOST-043 13 m apart: they collide again")
+    check(lua.eval("built(A, 1)") == 255 and lua.eval("built(B, 2)") == lua.eval("255 - CollisionFlag.TREE"),
+          "GHOST-041 the wheels' own masks come back")
+    lua.execute("moveTo(B, 17, 0); tick(A); B.isDeleted = true; tick(A)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False, "GHOST-043 solid again when the other one is gone")
+
+
+@test
+def harvester_ghost_only_courseplay_server_setting():
+    lua = harvester_runtime()
+    lua.execute("""
+        A = harvesterAt("A", 0); P = harvesterAt("player", 10)
+        CpHarvesterGhost.register(A)
+        tick(A)
+    """)
+    check(lua.eval("CpHarvesterGhost.isPaired(A, P)") is False, "GHOST-044 a harvester the player drives stays solid")
+    lua.execute("""
+        B = harvesterAt("B", 10); CpHarvesterGhost.register(B)
+        g_Courseplay.globalSettings.driveThroughWhenBlocked:setValue(false); tick(A, B)
+    """)
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False, "GHOST-044 the setting off: nothing happens")
+    lua.execute("g_Courseplay.globalSettings.driveThroughWhenBlocked:setValue(true); tick(A)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)"), "GHOST-044 the setting on: they ghost")
+    lua.execute("g_Courseplay.globalSettings.driveThroughWhenBlocked:setValue(false); tick(A)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False, "GHOST-043 switched off while paired: solid again")
+    lua.execute("g_Courseplay.globalSettings.driveThroughWhenBlocked:setValue(true); A.isServer = false; B.isServer = false; tick(A, B)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False, "GHOST-044 never on a client")
+
+
+@test
+def harvester_ghost_when_courseplay_stops():
+    lua = harvester_runtime()
+    lua.execute("""
+        A = harvesterAt("A", 0); B = harvesterAt("B", 17)
+        CpHarvesterGhost.register(A); CpHarvesterGhost.register(B); tick(A)
+        CpHarvesterGhost.unregister(A)
+    """)
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)"), "GHOST-043 one stops, the other still driven: the pair stays")
+    lua.execute("moveTo(B, 21, 0); tick(B)")
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False, "GHOST-043 until they are apart")
+    lua.execute("""
+        moveTo(B, 17, 0); CpHarvesterGhost.register(A); tick(A)
+        CpHarvesterGhost.unregister(A); CpHarvesterGhost.unregister(B)
+    """)
+    check(lua.eval("CpHarvesterGhost.isPaired(A, B)") is False and lua.eval("pairOf(A.rootNode, B.rootNode)") is True,
+          "GHOST-043 both stopped: solid again at once")
+
+
+@test
+def harvester_ghost_is_wired_in():
+    rel = "scripts/ai/strategies/AIDriveStrategyCombineCourse.lua"
+    update = function_source(rel, "AIDriveStrategyCombineCourse:update")
+    check("CpHarvesterGhost.register(self.vehicle)" in update and "CpHarvesterGhost.update(self.vehicle)" in update,
+          "GHOST-046 the harvester strategy registers and checks on every update")
+    check("CpHarvesterGhost.unregister(self.vehicle)" in function_source(rel, "AIDriveStrategyCombineCourse:delete"),
+          "GHOST-046 and unregisters when it is deleted")
+    files = re.findall(r'<sourceFile filename="([^"]+)"', read("modDesc.xml"))
+    check("scripts/ai/HarvesterGhost.lua" in files and files.index("scripts/ai/HarvesterGhost.lua") ==
+          files.index("scripts/ai/ProximityController.lua") + 1, "GHOST-046 modDesc loads it right after ProximityController")

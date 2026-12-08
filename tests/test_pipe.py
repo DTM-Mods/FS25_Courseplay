@@ -1,5 +1,8 @@
-"""Harvesters never unload into a harvester (docs/specs/pipe.md, PIPE). Runs PipeController.lua as shipped, with
-the game's Dischargeable.handleDischargeRaycast replaced by a recorder (the mod overwrites it on load)."""
+"""Harvesters never unload into a harvester (docs/specs/pipe.md, PIPE). Runs PipeController.lua as shipped, on a
+stand-in for the game's discharge chain as gameSource.zip has it: Dischargeable.finishDischargeRaycast stores the
+raycast's result as the discharge target and calls handleDischargeRaycast, which the pipe (Pipe:handleDischargeRaycast,
+the outer overwrite) handles itself when it discharges automatically. The mod overwrites finishDischargeRaycast on
+load."""
 from harness import check, runtime, test
 
 ENV = """
@@ -7,11 +10,20 @@ ImplementController = CpObject()
 FillType = {UNKNOWN = 0, SUGARBEET = 7}
 FillLevelUtil = {}
 function FillLevelUtil.canLoadTrailer(trailer, fillType) return trailer.takes == fillType end
-RAYCASTS = {}
-Dischargeable = {}
-function Dischargeable.handleDischargeRaycast(self, node, hitObject, hitShape, hitDistance, hitFillUnitIndex, hitTerrain)
-    table.insert(RAYCASTS, {object = hitObject, shape = hitShape, distance = hitDistance, unit = hitFillUnitIndex,
-                            terrain = hitTerrain})
+Dischargeable = {DISCHARGE_STATE_OFF = 0, DISCHARGE_STATE_OBJECT = 1}
+-- the game's finishDischargeRaycast (Dischargeable.lua 1577): the raycast's result becomes the discharge target
+function Dischargeable.finishDischargeRaycast(self)
+    local node = self.spec_dischargeable.currentRaycastDischargeNode
+    node.dischargeObject = node.raycastDischargeObject
+    node.dischargeHitObject = node.raycastDischargeHitObject
+    node.dischargeHitObjectUnitIndex = node.raycastDischargeHitObjectUnitIndex
+    node.dischargeHitTerrain = node.raycastDischargeHitTerrain
+    node.dischargeShape = node.raycastDischargeShape
+    node.dischargeDistance = node.raycastDischargeDistance
+    node.dischargeFillUnitIndex = node.raycastDischargeFillUnitIndex
+    node.dischargeHit = node.raycastDischargeHit
+    self:handleDischargeRaycast(node, node.dischargeObject, node.dischargeShape, node.dischargeDistance,
+            node.dischargeFillUnitIndex, node.dischargeHitTerrain)
 end
 function harvester(o) o = o or {}; o.spec_combine = {}; return o end
 function pipeOf(objects)
@@ -19,6 +31,32 @@ function pipeOf(objects)
     c.getFillType = function() return FillType.SUGARBEET end
     return c
 end
+--- a vehicle with a pipe that discharges automatically (Pipe:handleDischargeRaycast, Pipe.lua 1280): it discharges
+--- as soon as the raycast gives it an object, whatever the code under it would do
+function pipeVehicle(o)
+    o = o or {}
+    o.state = Dischargeable.DISCHARGE_STATE_OFF
+    o.spec_dischargeable = {currentRaycastDischargeNode = {}}
+    function o:handleDischargeRaycast(node, hitObject)
+        self.state = hitObject ~= nil and Dischargeable.DISCHARGE_STATE_OBJECT or Dischargeable.DISCHARGE_STATE_OFF
+    end
+    function o:getDischargeTargetObject()
+        local n = self.spec_dischargeable.currentRaycastDischargeNode
+        return n.dischargeObject, n.dischargeFillUnitIndex
+    end
+    o.finishDischargeRaycast = Dischargeable.finishDischargeRaycast
+    return o
+end
+--- the raycast found hit (shape 77, fill unit 2, 4.5 m, no terrain), then finishes
+function finish(v, hit)
+    local n = v.spec_dischargeable.currentRaycastDischargeNode
+    n.raycastDischargeObject, n.raycastDischargeHitObject = hit, hit
+    n.raycastDischargeShape, n.raycastDischargeFillUnitIndex, n.raycastDischargeHitObjectUnitIndex = 77, 2, 2
+    n.raycastDischargeDistance, n.raycastDischargeHitTerrain, n.raycastDischargeHit = 4.5, false, hit ~= nil
+    v:finishDischargeRaycast()
+    return n
+end
+function cpRoot(active) return {getIsCpActive = function() return active end} end
 """
 
 
@@ -54,20 +92,64 @@ def trailer_search_skips_harvesters():
 def discharge_into_harvester_dropped():
     lua = pipe_runtime()
     lua.execute("""
-        me = harvester({getIsCpActive = function() return true end})
+        me = pipeVehicle(harvester({getIsCpActive = function() return true end}))
         target = harvester()
-        Dischargeable.handleDischargeRaycast(me, 1, target, 77, 4.5, 2, false)
+        N = finish(me, target)
     """)
-    check(lua.eval("RAYCASTS[1].object") is None and lua.eval("RAYCASTS[1].shape") is None
-          and lua.eval("RAYCASTS[1].unit") is None, "PIPE-003 a Courseplay harvester drops a hit on a harvester")
-    check(lua.eval("RAYCASTS[1].distance") == 4.5 and lua.eval("RAYCASTS[1].terrain") is False,
+    check(lua.eval("N.dischargeObject") is None and lua.eval("N.dischargeShape") is None
+          and lua.eval("N.dischargeFillUnitIndex") is None and lua.eval("N.dischargeHitObject") is None
+          and lua.eval("N.dischargeHit") is False,
+          "PIPE-003 a Courseplay harvester drops a hit on a harvester before it is stored")
+    check(lua.eval("N.dischargeDistance") == 4.5 and lua.eval("N.dischargeHitTerrain") is False,
           "PIPE-003 the distance and terrain stay")
-    lua.execute("Dischargeable.handleDischargeRaycast(me, 1, {}, 78, 3, 1, false)")
-    check(lua.eval("RAYCASTS[2].shape") == 78, "PIPE-003 a trailer hit stays")
+    check(lua.eval("me.state") == 0 and lua.eval("(me:getDischargeTargetObject()) == nil"),
+          "PIPE-003 the automatic pipe doesn't discharge and the target is no object")
+    lua.execute("trailer = {}; N = finish(me, trailer)")
+    check(lua.eval("N.dischargeObject == trailer") and lua.eval("N.dischargeShape") == 77 and lua.eval("me.state") == 1,
+          "PIPE-003 a trailer hit stays")
+
+
+@test
+def towed_and_player_harvesters():
+    lua = pipe_runtime()
     lua.execute("""
-        player = harvester({getIsCpActive = function() return false end})
-        Dischargeable.handleDischargeRaycast(player, 1, target, 79, 3, 1, false)
-        Dischargeable.handleDischargeRaycast({getIsCpActive = function() return true end}, 1, target, 80, 3, 1, false)
+        towed = pipeVehicle(harvester({getRootVehicle = function() return cpRoot(true) end}))
+        target = harvester()
+        N = finish(towed, target)
     """)
-    check(lua.eval("RAYCASTS[3].shape") == 79, "PIPE-003 a harvester the player drives unloads as the game makes it")
-    check(lua.eval("RAYCASTS[4].shape") == 80, "PIPE-003 a discharge that isn't a harvester's is unchanged")
+    check(lua.eval("N.dischargeObject") is None and lua.eval("towed.state") == 0,
+          "PIPE-003 a towed harvester pulled by a vehicle Courseplay drives doesn't unload into a harvester")
+    lua.execute("""
+        player = pipeVehicle(harvester({getRootVehicle = function() return cpRoot(false) end}))
+        N = finish(player, target)
+    """)
+    check(lua.eval("N.dischargeObject == target") and lua.eval("player.state") == 1,
+          "PIPE-003 a harvester the player drives unloads as the game makes it")
+    lua.execute("""
+        wagon = pipeVehicle({getIsCpActive = function() return true end})
+        N = finish(wagon, target)
+    """)
+    check(lua.eval("N.dischargeObject == target"), "PIPE-003 a discharge that isn't a harvester's is unchanged")
+
+
+@test
+def pipe_closes_beside_a_harvester():
+    lua = pipe_runtime()
+    lua.execute("""
+        function closingPipe(objects)
+            local c = pipeOf(objects)
+            c.pipeSpec.numStates, c.pipeSpec.currentState = 3, PipeController.PIPE_STATE_OPEN
+            c.debug = function() end
+            c.implement = {getIsPipeStateChangeAllowed = function() return true end,
+                           setPipeState = function(_, s) c.setTo = s end}
+            return c
+        end
+        other = harvester(); trailer = {}
+        A = closingPipe({[other] = 1}); A:closePipe(true)
+        B = closingPipe({[other] = 1, [trailer] = 1}); B:closePipe(true)
+    """)
+    check(lua.eval("A:isSomethingInRange()") is False, "PIPE-004 a harvester beside the pipe is nothing in its range")
+    check(lua.eval("A.setTo") == lua.eval("PipeController.PIPE_STATE_CLOSED"),
+          "PIPE-004 the pipe closes beside a harvester")
+    check(lua.eval("B:isSomethingInRange()") is True and lua.eval("B.setTo") is None,
+          "PIPE-004 with a trailer beside it the pipe stays open")
