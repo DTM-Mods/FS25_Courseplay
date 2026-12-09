@@ -55,6 +55,18 @@
 			<Text language="de"><![CDATA[Felderkennung fehlgeschlagen.]]></Text>
 			<Text language="en"><![CDATA[Field detection failed.]]></Text>
 		</Translation>
+		<Translation name="CP_error_plantation_unsupported">
+			<Text language="de"><![CDATA[Diese Plantage stellt keine unterstützten Reihendaten bereit.]]></Text>
+			<Text language="en"><![CDATA[This plantation does not provide supported row data.]]></Text>
+		</Translation>
+		<Translation name="CP_error_plantation_layout">
+			<Text language="de"><![CDATA[Diese Plantage hat Lücken oder unregelmäßige Reihenabstände. Bitte einen zusammenhängenden Block paralleler Reihen auswählen.]]></Text>
+			<Text language="en"><![CDATA[This plantation has gaps or irregular row spacing. Select a continuous block of parallel rows.]]></Text>
+		</Translation>
+		<Translation name="CP_error_plantation_no_rows">
+			<Text language="de"><![CDATA[Zwischen diesen Reihen ist keine nutzbare Fahrspur vorhanden.]]></Text>
+			<Text language="en"><![CDATA[There is no usable driving lane between these rows.]]></Text>
+		</Translation>
 		<Translation name="CP_error_not_on_field">
 			<Text language="de"><![CDATA[Ziel ist nicht auf einem Feld.]]></Text>
 			<Text language="en"><![CDATA[Target is not on a field.]]></Text>

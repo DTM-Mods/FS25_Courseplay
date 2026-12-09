@@ -1,0 +1,81 @@
+# Orchard courses (ORCH)
+Courseplay makes vine courses for orchard rows: the base game's grape and olive vineyards and the plantations of the
+Beans & Alpacas Pack (coffee, bananas), which keep their rows in a different place. DTM brought upstream Courseplay's
+orchard fix (upstream commits 47bed10c, d515a5b9 and b71e420e, November 2026) into CourseCorrect in 8.1.0.3-cc.12;
+before it, a plantation stopped the field detection with a Lua error (`VineScanner.lua:64: attempt to index nil
+with 'vineSegments'`) and no vine course could be made.
+
+## Finding the rows
+- **ORCH-001** The rows of a vineyard come from its vine data (`spec_vine`: its segments and its row width), as
+  before. A plantation without vine data gives its rows through its fence: every fence segment with plant nodes
+  (`vineNodes`) and a start and an end position is a row, and the row spacing is `getOrchardRowSpacing()`.
+- **ORCH-002** Parallel rows of one crop at the same spacing give one line each (five coffee rows 3.5 m apart give
+  five lines; five grape rows 3 m apart give five). A shorter row keeps its own ends, and plant nodes turned against
+  their row don't change the lines.
+- **ORCH-003** Rows are cut at the edge of the selected field or custom field, so a long row gives only its part
+  inside the selection. The selection's points are not changed by the scan, also when the same custom field is
+  scanned twice.
+- **ORCH-004** Rows of another crop are not joined to the block, even at the same spacing and direction.
+- **ORCH-005** A scan that finds nothing, or fails, leaves no lines from the field scanned before.
+
+## Errors instead of a Lua error
+- **ORCH-010** A placeable in the game's vine system that gives no usable rows (no vine data and no fence rows) no
+  longer stops the scan with a Lua error: the scan fails with the error text `CP_error_plantation_unsupported`
+  ("This plantation does not provide supported row data.").
+- **ORCH-011** Rows of one line with a gap of more than 0.1 m between them, or neighboring lines that are not one row
+  spacing apart, fail with `CP_error_plantation_layout` ("This plantation has gaps or irregular row spacing. Select a
+  continuous block of parallel rows.").
+- **ORCH-012** When there is no lane to drive between the rows (driving between them, with neighboring rows that
+  don't overlap), the course generator gets no field border and the error is `CP_error_plantation_no_rows` ("There
+  is no usable driving lane between these rows.").
+- **ORCH-013** The three error texts are in every language file of the mod (German in `translation_de.xml`, English
+  in the others) and in `config/MasterTranslations.xml` (see PKG-012, PKG-014). Upstream lost them in its next
+  translation update; CourseCorrect keeps them.
+
+## The field work job
+- **ORCH-020** When the scan fails with an error, the field detection finishes as failed with that error's text,
+  the field is not drawn, and the course can't be generated. Generating anyway gives no course, neither a normal
+  one nor a vine course.
+- **ORCH-021** Generating scans the field again for this vehicle, so whether a vine course is made doesn't depend on
+  another vehicle's preview. Without orchard rows a normal course is made; with rows, a vine course.
+- **ORCH-022** The rows of a vine course keep the ends the scan measured: they are not made longer and not cut again
+  at the field edge or a headland. Driving between rows of different lengths, the lane covers only the part where
+  both neighbors are.
+
+## Vine turns
+- **ORCH-030** A vine turn plans its curve to end before the front of the machine reaches the plants, by the front
+  marker distance plus the steering's lookahead distance, so the machine drives straight into the next row.
+- **ORCH-031** A vine turn goes back to field work (lowers and works) only when the steering node has reached the
+  start of the next row, is within 0.25 m of the row's line, and so is the front of the machine (front marker
+  distance ahead), and the machine points within 5 degrees of the row's direction. Other turns go back to field work
+  as before, as soon as everything is lowered.
+- **ORCH-032** When a vine turn's course ends and the machine is still not lined up with the next row like that,
+  Courseplay stops the helper with an error, instead of turning around and trying to reach the row from the other
+  side.
+- **ORCH-033** A row's first waypoint is marked as a row start only and its last as a row end only, also for a row
+  that was turned around.
+- **ORCH-034** "When lifted: keep running" works in vine turns as in every other turn (KEEP-010).
+
+## In the game
+- **ORCH-040** On a coffee or banana plantation of the Beans & Alpacas Pack the field detection finds the rows, the
+  generated course runs along them, and a coffee harvester drives from one row into the next without turning
+  around. [manual]
+</content>
+</invoke>
+<invoke name="Bash">
+<parameter name="command">cd "/c/Users/groov/OneDrive/Documents/My Games/FarmingSimulator2025/MOD PROJECTS/FS25_Courseplay"; python -I - <<'EOF'
+import pathlib
+p=pathlib.Path('docs/specs/README.md'); t=p.read_bytes().decode('utf-8'); nl='\r\n' if '\r\n' in t else '\n'
+old='| [return.md](return.md) | Return to starting point: the drive back in pieces of at most 50 m | `RET-` |'
+assert old in t
+t=t.replace(old, old+nl+'| [orchard.md](orchard.md) | Orchard courses: vineyard and plantation rows, scan errors, vine turns (upstream\'s orchard fix) | `ORCH-` |')
+t=t.replace("the drive back to the starting\npoint and the build itself)", "the drive back to the starting\npoint, upstream's orchard fix and the build itself)").replace("the drive back to the starting\r\npoint and the build itself)", "the drive back to the starting\r\npoint, upstream's orchard fix and the build itself)")
+p.write_bytes(t.encode('utf-8'))
+p=pathlib.Path('docs/specs/package.md'); t=p.read_bytes().decode('utf-8')
+old='through, automatic headlands, headland width, row overlap and When lifted settings) is in every translation\n  file of the mod.'
+nl='\r\n' if '\r\n' in t else '\n'; old=old.replace('\n',nl)
+assert old in t
+t=t.replace(old,('through, automatic headlands, headland width, row overlap and When lifted settings, and the orchard scan\'s\n  error texts `CP_error_plantation_` of ORCH-013) is in every translation file of the mod.').replace('\n',nl))
+p.write_bytes(t.encode('utf-8')); print('ok')
+EOF
+git diff docs/specs/README.md docs/specs/package.md | grep "^[+-]" 

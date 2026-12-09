@@ -52,11 +52,13 @@ def textures_ship():
 
 
 def dtm_keys():
-    """The keys DTM added to the English file: the panel's CP_cc_ keys and the settings' texts"""
+    """The keys DTM added to the English file: the panel's CP_cc_ keys, the settings' texts and the orchard scan's
+    error texts (upstream lost them, CourseCorrect keeps them: ORCH-013)"""
     settings = ["CP_global_setting_hudStyle_", "CP_global_setting_driveThroughWhenBlocked_",
                 "CP_vehicle_courseGeneratorSetting_automaticHeadlands_",
                 "CP_vehicle_courseGeneratorSetting_headlandWidth_",
-                "CP_vehicle_courseGeneratorSetting_rowOverlapPercent_", "CP_vehicle_setting_keepImplementsRunning_"]
+                "CP_vehicle_courseGeneratorSetting_rowOverlapPercent_", "CP_vehicle_setting_keepImplementsRunning_",
+                "CP_error_plantation_"]
     return [k for k in TEXTS_EN if k.startswith("CP_cc_") or any(k.startswith(s) for s in settings)]
 
 

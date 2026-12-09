@@ -17,8 +17,8 @@ DTM added in every language file, and the places in Courseplay's own code that h
 - **PKG-011** Every text key the panel's scripts ask for (`CP_cc_...` and the other keys named in
   `CpModernHud.lua`, the helper job descriptions `CP_cc_info_<job>` among them) is in the English translation file.
 - **PKG-012** Every text key DTM added to the English file (the panel's `CP_cc_` keys, the HUD style, drive
-  through, automatic headlands, headland width, row overlap and When lifted settings) is in every translation
-  file of the mod.
+  through, automatic headlands, headland width, row overlap and When lifted settings, and the orchard scan's
+  error texts `CP_error_plantation_` of ORCH-013) is in every translation file of the mod.
 - **PKG-013** The unit tests of upstream (`scripts/test`, `scripts/courseGenerator/test`,
   `scripts/pathfinder/test`) are left out of the zip by `.modignore`.
 - **PKG-014** Every text key DTM added (PKG-012) is in `config/MasterTranslations.xml`, from which upstream's

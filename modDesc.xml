@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-    <version>8.1.0.3-cc.11</version>
+    <version>8.1.0.3-cc.12</version>
 	<author>DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)</author>
 	<title>
 		<en>CourseCorrect</en>
@@ -48,6 +48,11 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - MP fix when starting a helper with an implements that is already unfolded.
 - Several bugfixes.
+
+Changelog 8.1.0.3-cc.12 (CourseCorrect)
+- Orchard courses on Beans & Alpacas coffee and banana plantations: the rows are found and a vine course is made (before, field detection stopped with a Lua error).
+- A plantation with gaps, uneven rows or no lane between them shows a message instead of an error.
+- Vine turns: the machine drives straight into the next row and only starts working when lined up with it; if it can't line up, the helper stops instead of turning around.
 
 Changelog 8.1.0.3-cc.11 (CourseCorrect)
 - Return to starting point: the drive back is cut into pieces of at most 50 m, so the helper no longer stops with "vehicle off track" on a long straight stretch across the field.
@@ -103,6 +108,11 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - Fix für den MP, wenn ein Helfer mit einem Geräte gestartet wird, welches bereits ausgeklappt ist.
 - Weitere kleine bugfixes.
+
+Changelog 8.1.0.3-cc.12 (CourseCorrect)
+- Plantagenkurse für Kaffee- und Bananenplantagen aus dem Beans & Alpacas Pack: die Reihen werden erkannt und ein Weinbergkurs erstellt (vorher brach die Felderkennung mit einem Lua-Fehler ab).
+- Eine Plantage mit Lücken, ungleichen Reihen oder ohne Fahrspur dazwischen zeigt eine Meldung statt eines Fehlers.
+- Wenden in Plantagen: die Maschine fährt gerade in die nächste Reihe und arbeitet erst, wenn sie ausgerichtet ist; schafft sie das nicht, hält der Helfer an, statt umzudrehen.
 
 Changelog 8.1.0.3-cc.11 (CourseCorrect)
 - Zurück zum Startpunkt: die Rückfahrt wird in Stücke von höchstens 50 m geteilt, damit der Helfer auf einer langen geraden Strecke über das Feld nicht mehr mit "vom Kurs abgekommen" anhält.

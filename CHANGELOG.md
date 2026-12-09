@@ -3,6 +3,26 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.12
+
+Untested in the game.
+
+- Orchard courses on Beans & Alpacas plantations: Courseplay now finds the rows of coffee and banana plantations
+  and makes a vine course for them. Before, the field detection stopped with a Lua error
+  (`VineScanner.lua:64: attempt to index nil with 'vineSegments'`) and Courseplay made a normal field course over
+  the plantation, or none. Grape and olive vineyards work as before. This is upstream Courseplay's orchard fix
+  (November 2026), brought into CourseCorrect.
+- A plantation Courseplay can't read, rows with gaps or uneven spacing, or rows with no lane between them now show
+  a message ("This plantation has gaps or irregular row spacing...") instead of a Lua error, and no course is made.
+  The messages are in every language (German in German, English in the others).
+- Vine courses keep the ends of the rows as planted: rows are no longer made longer or cut at the field edge, and
+  between rows of different lengths the lane runs only where both rows are.
+- Vine turns: the curve ends before the front of the machine reaches the plants, so it drives straight into the
+  next row. It goes back to work only when it is lined up with the row (within 0.25 m, front of the machine
+  included, and 5 degrees). If the turn ends and it still isn't lined up, Courseplay stops the helper with an error
+  instead of turning around and trying to reach the row from the other side.
+- "When lifted: keep running" works in vine turns as before.
+
 ## 8.1.0.3-cc.11
 
 - Return to starting point (and Restart course at the end): the drive back to the first waypoint is

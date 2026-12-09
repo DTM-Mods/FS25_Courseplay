@@ -50,10 +50,10 @@ CourseCorrect is an edition of Courseplay, the long-running automation mod by th
 
 How to use: Courseplay menu > Settings > Global > HUD style: CourseCorrect (Classic brings the old HUD back).
 
-Changelog 8.1.0.3 (CourseCorrect build 11):
-- Return to starting point: the drive back no longer stops with "vehicle off track" on a long straight stretch.
-- Harvesters side by side no longer unload into each other and stop.
-- Harvesters within 10 m of each other drive through each other and keep going.
+Changelog 8.1.0.3 (CourseCorrect build 12):
+- Orchard courses on coffee and banana plantations (Beans & Alpacas Pack): the rows are found and a vine course is made.
+- A plantation with gaps, uneven rows or no lane between them shows a message instead of an error.
+- Vine turns: the machine drives straight into the next row and only starts working when lined up with it.
 ```
 
 ## Description German
@@ -73,10 +73,10 @@ CourseCorrect ist eine Ausgabe von Courseplay, dem bewährten Automatisierungs-M
 
 Bedienung: Courseplay-Menü > Einstellungen > Global > HUD-Stil: CourseCorrect (Classic bringt das alte HUD zurück).
 
-Changelog 8.1.0.3 (CourseCorrect Build 11):
-- Zurück zum Startpunkt: die Rückfahrt hält auf einer langen geraden Strecke nicht mehr mit "vom Kurs abgekommen" an.
-- Erntemaschinen nebeneinander tanken nicht mehr ineinander ab und bleiben nicht mehr stehen.
-- Erntemaschinen, die sich auf 10 m nähern, fahren durcheinander hindurch und arbeiten weiter.
+Changelog 8.1.0.3 (CourseCorrect Build 12):
+- Plantagenkurse für Kaffee- und Bananenplantagen (Beans & Alpacas Pack): die Reihen werden erkannt und ein Weinbergkurs erstellt.
+- Eine Plantage mit Lücken, ungleichen Reihen oder ohne Fahrspur dazwischen zeigt eine Meldung statt eines Fehlers.
+- Wenden in Plantagen: die Maschine fährt gerade in die nächste Reihe und arbeitet erst, wenn sie ausgerichtet ist.
 ```
 
 ## Description French
@@ -96,16 +96,16 @@ CourseCorrect est une édition de Courseplay, le mod d'automatisation de l'équi
 
 Utilisation : menu Courseplay > Réglages > Global > Style du HUD : CourseCorrect (Classic rétablit l'ancien HUD).
 
-Changelog 8.1.0.3 (CourseCorrect build 11) :
-- Retour au point de départ : le trajet de retour ne s'arrête plus avec « hors parcours » sur une longue ligne droite.
-- Les moissonneuses côte à côte ne se vident plus l'une dans l'autre et ne s'arrêtent plus.
-- Les moissonneuses à moins de 10 m l'une de l'autre se traversent et continuent leur travail.
+Changelog 8.1.0.3 (CourseCorrect build 12) :
+- Parcours de vergers sur les plantations de café et de bananes (Beans & Alpacas Pack) : les rangs sont détectés et un parcours de vigne est créé.
+- Une plantation avec des trous, des rangs irréguliers ou sans passage entre eux affiche un message au lieu d'une erreur.
+- Demi-tours dans les vergers : la machine entre droit dans le rang suivant et ne travaille qu'une fois alignée.
 ```
 
 ## Before uploading
 
 - This is a fork of Courseplay by the Courseplay dev team, which is already on ModHub. ModHub rejects copies of existing mods, so this needs the Courseplay team's permission; the zip name `FS25_Courseplay` and version 8.1.0.3 are the same as the official mod's.
-- The version in modDesc.xml is `8.1.0.3-cc.11`; the suffix `-cc.11` was dropped because the form only takes four numbers (it is kept in the changelog line).
-- 363 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). Upstream's unit tests are left out (`.modignore`). All Lua files are under 0.5 MB. Upstream Courseplay's own code still calls `xpcall` (`CpUtil.lua`, `CourseGeneratorInterface.lua`), which ModHub doesn't accept.
+- The version in modDesc.xml is `8.1.0.3-cc.12`; the suffix `-cc.12` was dropped because the form only takes four numbers (it is kept in the changelog line).
+- 364 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). Upstream's unit tests are left out (`.modignore`). All Lua files are under 0.5 MB. Upstream Courseplay's own code still calls `xpcall` (`CpUtil.lua`, `CourseGeneratorInterface.lua`), which ModHub doesn't accept.
 - 76 of the mod's 744 French texts are still in English, many of them the CourseCorrect panel and the new settings (German is complete apart from 2).
 - The mod's own modDesc.xml still has the original Courseplay description (with HTML links, English and German only, no CourseCorrect features), and its Czech, Chinese, Hungarian, Japanese and Korean titles still say Courseplay.
