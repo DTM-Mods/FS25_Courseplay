@@ -162,15 +162,14 @@ def gaps_and_spacing():
     lua = scan_runtime()
     lua.execute("s, system = scanner(); addVines(system, 0, 0, 10, 3, 'GRAPE'); addVines(system, 0, 20, 100, 3, 'GRAPE'); "
                 "found = s:findVineNodesInField(FIELD, 0, 5, false)")
-    check(lua.eval("found") is False and lua.eval("s:getScanError()") == "CP_error_plantation_layout",
-          "ORCH-011 a 10 m gap in a line is CP_error_plantation_layout")
-    lua.execute("s, system = scanner(); addVines(system, 0, 0, 50, 3, 'GRAPE'); addVines(system, 0, 50.05, 100, 3, 'GRAPE'); "
-                "found = s:findVineNodesInField(FIELD, 0, 5, false)")
-    check(lua.eval("found") is True and lua.eval("#s.lines") == 1, "ORCH-011 a gap of 0.05 m (up to 0.1 m) is no gap")
+    check(lua.eval("found") is True and lua.eval("#s.lines") == 1 and lua.eval("s:getScanError()") is None
+          and lua.eval("math.min(s.lines[1].z1, s.lines[1].z2)") == 0 and lua.eval("math.max(s.lines[1].z1, s.lines[1].z2)") == 100,
+          "ORCH-011 a 10 m gap in a row is driven through: one line from 0 to 100 m, no error")
     lua.execute("s, system = scanner(); addVines(system, 0, 0, 100, 3, 'GRAPE'); addVines(system, 3, 0, 100, 3, 'GRAPE'); "
                 "addVines(system, 7, 0, 100, 3, 'GRAPE'); found = s:findVineNodesInField(FIELD, 0, 5, false)")
-    check(lua.eval("found") is False and lua.eval("s:getScanError()") == "CP_error_plantation_layout",
-          "ORCH-011 lines 3 m and then 4 m apart (spacing 3 m) are CP_error_plantation_layout")
+    check(lua.eval("found") is True and lua.eval("#s.lines") == 3 and lua.eval("s:getScanError()") is None
+          and sorted(round(lua.eval(f"s.lines[{i}].x1"), 6) for i in (1, 2, 3)) == [0, 3, 7],
+          "ORCH-011 rows 3 m and then 4 m apart (spacing 3 m) keep their real places, no error")
 
 
 @test
@@ -215,7 +214,9 @@ def error_texts_in_every_language():
 
 TURN_ENV = """
 CpDebug = {DBG_TURN = 1}
-CpUtil = {debugVehicle = function() end}
+TURN_LOG = {}
+CpUtil = {debugVehicle = function() end,
+          infoVehicle = function(v, f, ...) table.insert(TURN_LOG, string.format(f, ...)) end}
 Logger = setmetatable({level = {debug = 1}}, {__call = function()
     return setmetatable({}, {__index = function() return function() end end})
 end})
@@ -293,7 +294,7 @@ def course_turn_waits_for_the_vine_check():
 
 
 @test
-def vine_turn_stops_when_not_lined_up():
+def vine_turn_goes_on_when_not_lined_up():
     lua = turn_runtime()
     lua.execute("""
         passed = 0
@@ -308,9 +309,11 @@ def vine_turn_stops_when_not_lined_up():
         t3 = vineTurn(true); t3.turnCourse = course; POS.lateral = 1.0
         t3:onWaypointPassed(5, course)
     """)
-    check(lua.eval("stoppedOff ~= nil and stoppedOff.kind == 'CpError'") and lua.eval("passedOff") == 0,
-          "ORCH-032 the turn course ends 1 m off the row: the helper is stopped with an error")
-    check(lua.eval("t2.stopped") is None and lua.eval("t3.stopped") is None and lua.eval("passed") == 2,
+    check(lua.eval("stoppedOff") is None and lua.eval("passedOff") == 1,
+          "ORCH-032 the turn course ends 1 m off the row: no stop, the turn ends as any other turn")
+    check("Vine turn ended 1.00 m beside the row" in (lua.eval("TURN_LOG[1]") or "") and lua.eval("#TURN_LOG") == 1,
+          f"ORCH-032 the log tells how far off it was: {lua.eval('TURN_LOG[1]')}")
+    check(lua.eval("t2.stopped") is None and lua.eval("t3.stopped") is None and lua.eval("passed") == 3,
           "ORCH-032 lined up, or not yet at the last waypoint: the turn goes on")
 
 
@@ -442,3 +445,58 @@ def every_orchard_scan_is_logged():
           f"ORCH-014 a failed scan logs its error and why the placeable has no rows: {line}")
     lua.execute("s, system = scanner(); LOG = {}; s:findVineNodesInField(FIELD, 0, 5, false)")
     check(lua.eval("#LOG") == 0, "ORCH-014 a field without orchards writes nothing")
+
+
+@test
+def notch_in_the_field_is_no_gap():
+    lua = scan_runtime()
+    # a notch from the field's right edge (z 40..60, in to x 6) cuts rows 3, 4 and 5 (x 7, 10.5, 14) in two
+    lua.execute("s, system = scanner(); for j = 0, 4 do addPlantation(system, j * 3.5, 0, 100, 3.5, 'COFFEE') end; "
+                "poly = {{x = -2, z = -2}, {x = 16, z = -2}, {x = 16, z = 40}, {x = 6, z = 40}, {x = 6, z = 60}, "
+                "{x = 16, z = 60}, {x = 16, z = 102}, {x = -2, z = 102}}; "
+                "LOG = {}; found = s:findVineNodesInField(poly, 0, 5, true)")
+    check(lua.eval("found") is True and lua.eval("#s.lines") == 5 and lua.eval("s:getScanError()") is None,
+          "ORCH-008 rows cut in two by a notch in the field give one line each, no CP_error_plantation_layout")
+    check(lua.eval("math.min(s.lines[3].z1, s.lines[3].z2)") == 0 and lua.eval("math.max(s.lines[3].z1, s.lines[3].z2)") == 100,
+          "ORCH-008 the cut row runs from the start of its first piece to the end of its last")
+    lua.execute("lanes = VineScanner.createDrivingLines(s.lines, 3.5, true)")
+    check(lua.eval("#lanes") == 4, "ORCH-008 the lanes between the rows cross the notch: four lanes, not none")
+
+
+@test
+def gaps_and_uneven_rows_are_logged():
+    lua = scan_runtime()
+    lua.execute("s, system = scanner(); addPlantation(system, 0, 0, 40, 3.5, 'COFFEE'); "
+                "addPlantation(system, 0, 50, 100, 3.5, 'COFFEE'); LOG = {}; s:findVineNodesInField(FIELD, 0, 5, false)")
+    check("rows found" in (lua.eval("LOG[1]") or "") and "notes: gap of 10.00 m in row 1 driven through" in (lua.eval("LOG[1]") or ""),
+          f"ORCH-014 a gap driven through is in the log line: {lua.eval('LOG[1]')}")
+    lua.execute("s, system = scanner(); addPlantation(system, 0, 0, 100, 3.5, 'COFFEE'); "
+                "addPlantation(system, 7, 0, 100, 3.5, 'COFFEE'); LOG = {}; s:findVineNodesInField(FIELD, 0, 5, false)")
+    check("rows 1 and 2 are 7.00 m apart" in (lua.eval("LOG[1]") or ""),
+          f"ORCH-014 rows not one spacing apart are in the log line: {lua.eval('LOG[1]')}")
+
+
+@test
+def vine_settings_reach_the_server():
+    lua = runtime(files=["scripts/events/VehicleSettingsEvent.lua"], fakes=False, before="""
+        CpUtil = {debugVehicle = function() end, error = function(f, ...) ERR = string.format(f, ...) end}
+        CpDebug = {DBG_MULTIPLAYER = 1}
+        InitEventClass = function() end
+        Event = {new = function(mt) return setmetatable({}, mt) end}
+        NAME = 'vineCenterOffset'
+        NetworkUtil = {readNodeObject = function() return VEHICLE end}
+        streamReadString = function() return NAME end
+        got = nil
+        local offset = {readStream = function() got = 'vineCenterOffset' end}
+        local spec = {workWidth = {readStream = function() got = 'workWidth' end}, vineSettings = {vineCenterOffset = offset}}
+        VEHICLE = {getCourseGeneratorSettings = function() return spec end}
+        CONN = {getIsServer = function() return true end}
+    """)
+    lua.execute("ev = CourseGeneratorSettingsEvent.emptyNew(); ok = pcall(ev.readStream, ev, 1, CONN)")
+    check(lua.eval("ok") is True and lua.eval("got") == "vineCenterOffset",
+          "ORCH-023 a vine setting (Position of the course) is read on the server, no Lua error")
+    lua.execute("NAME = 'workWidth'; got = nil; ev = CourseGeneratorSettingsEvent.emptyNew(); ev:readStream(1, CONN)")
+    check(lua.eval("got") == "workWidth", "ORCH-023 a normal course generator setting is read as before")
+    lua.execute("NAME = 'nothing'; ERR = nil; ev = CourseGeneratorSettingsEvent.emptyNew(); ok = pcall(ev.readStream, ev, 1, CONN)")
+    check(lua.eval("ok") is True and "nothing" in (lua.eval("ERR") or ""),
+          "ORCH-023 an unknown setting is logged as an error, not a Lua error")

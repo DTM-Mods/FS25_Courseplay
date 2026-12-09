@@ -36,6 +36,13 @@ local function clip(l,polygon)
     end
     return result
 end
+--- A row that the selection's edge cuts into pieces (a notch in the field) is still one row: one line from the start
+--- of its first piece to the end of its last. Only the ends of the row are cut at the selection.
+local function clipRow(l,polygon)
+    local parts=clip(l,polygon)
+    if #parts<=1 then return parts end
+    return {{x1=parts[1].x1,z1=parts[1].z1,x2=parts[#parts].x2,z2=parts[#parts].z2}}
+end
 function VineScanner:init(maxStartDistance)
     self.maxStartDistance=maxStartDistance or 10
     self.debugChannel=CpDebug.DBG_COURSES
@@ -136,7 +143,7 @@ local function crop(p)
     return s and (s.fruitTypeIndex or s.fruitType or p.typeName or 'vine') or p.typeName or p
 end
 function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
-    self.lines,self.width,self.fieldBorder,self.scanError,self.report=nil,nil,nil,nil,nil
+    self.lines,self.width,self.fieldBorder,self.scanError,self.report,self.errorDetail=nil,nil,nil,nil,nil,nil
     if not vertices or #vertices<3 or not finite(tx) or not finite(tz) then return false end
     local candidates,nearest,nearestDistance={},nil,math.huge
     local unsupportedDistance=math.huge
@@ -150,7 +157,7 @@ function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
                 if valid(l) then
                     usable=true
                     local rowWidth=widths and widths[l] or width
-                    for _,part in ipairs(clip(l,vertices)) do
+                    for _,part in ipairs(clipRow(l,vertices)) do
                         inside=inside+1
                         local item={line=part,width=rowWidth,crop=crop(p)}
                         table.insert(candidates,item)
@@ -199,19 +206,24 @@ function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
         end
     end
     table.sort(groups,function(a,b) return a.lateral<b.lateral end)
-    local lines={}
+    -- Every row of the crop in the selection is used as it is: a gap in a row is driven through and rows that are not
+    -- exactly one spacing apart keep their real places. Only the log tells about them.
+    local lines,notes={},{}
     for i,g in ipairs(groups) do
         table.sort(g.intervals,function(a,b) return a.a<b.a end)
         local a,b=g.intervals[1].a,g.intervals[1].b
         for j=2,#g.intervals do
-            if g.intervals[j].a>b+0.1 then self.scanError='CP_error_plantation_layout';return self:logScan(false) end
+            if g.intervals[j].a>b+0.1 then
+                table.insert(notes,string.format('gap of %.2f m in row %d driven through',g.intervals[j].a-b,i))
+            end
             b=math.max(b,g.intervals[j].b)
         end
         if i>1 and math.abs(g.lateral-groups[i-1].lateral-width)>tolerance then
-            self.scanError='CP_error_plantation_layout';return self:logScan(false)
+            table.insert(notes,string.format('rows %d and %d are %.2f m apart',i-1,i,g.lateral-groups[i-1].lateral))
         end
         table.insert(lines,{x1=dx*a+nx*g.lateral,z1=dz*a+nz*g.lateral,x2=dx*b+nx*g.lateral,z2=dz*b+nz*g.lateral})
     end
+    if #notes>0 then self.errorDetail=table.concat(notes,', ') end
     local best,bestDistance=1,math.huge
     for i=1,4 do
         local l=lines[i<=2 and 1 or #lines]
@@ -232,7 +244,7 @@ function VineScanner:logScan(found)
     if (found or self.scanError or (self.report and self.report~='')) and CpUtil and CpUtil.info then
         CpUtil.info('VineScanner: %s, %s lines, spacing %s, error %s. Placeables: %s',found and 'rows found' or 'no rows',
             self.lines and #self.lines or 0,self.width and string.format('%.2f',self.width) or 'none',
-            tostring(self.scanError or 'none'),self.report or 'none')
+            tostring(self.scanError or 'none')..(self.errorDetail and ', notes: '..self.errorDetail or ''),self.report or 'none')
     end
     return found
 end
@@ -250,7 +262,7 @@ function VineScanner.createDrivingLines(lines,width,between)
             local normal=((b.x1-a.x1)*dz-(b.z1-a.z1)*dx)/2
             local lane={x1=a.x1+dx*start+dz*normal,z1=a.z1+dz*start-dx*normal,
                 x2=a.x1+dx*finish+dz*normal,z2=a.z1+dz*finish-dx*normal}
-            local parts=lines.selection and clip(lane,lines.selection) or {lane}
+            local parts=lines.selection and clipRow(lane,lines.selection) or {lane}
             if #parts~=1 then return {} end
             table.insert(result,parts[1])
         else

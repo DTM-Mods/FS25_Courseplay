@@ -135,7 +135,14 @@ function CourseGeneratorSettingsEvent:readStream(streamId, connection)
 	self.vehicle = NetworkUtil.readNodeObject(streamId)
 	CourseGeneratorSettingsEvent.debug(self.vehicle, "readStream")
 	local name = streamReadString(streamId)
-	local setting = self.vehicle:getCourseGeneratorSettings()[name]
+	local settings = self.vehicle:getCourseGeneratorSettings()
+	-- CourseCorrect: the vine settings (Position of the course, ...) are in their own table (upstream looked only in
+	-- the normal ones and the server stopped with a Lua error, never getting the vine setting)
+	local setting = settings[name] or (settings.vineSettings and settings.vineSettings[name])
+	if setting == nil then
+		CpUtil.error('CourseGeneratorSettingsEvent: unknown setting %s', tostring(name))
+		return
+	end
 	setting:readStream(streamId, connection)
 	self:run(connection, setting);
 end

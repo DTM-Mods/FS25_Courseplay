@@ -25,13 +25,21 @@ with 'vineSegments'`) and no vine course could be made.
   plantation has plant nodes in the game's vine system or tells its row spacing. A fence that lists plant nodes for
   some segments gives only those segments as rows, as in ORCH-001.
 
+- **ORCH-008** A row that the edge of the selection cuts into pieces (a notch in the field's outline) is still one
+  line, from the start of its first piece to the end of its last, and so is a driving lane between rows
+  (CourseCorrect, 8.1.0.3-cc.14). Only the row's ends are cut at the selection.
+  On field 38 of the user's save the field outline cut 42 coffee rows into 44 pieces and the scan failed with
+  `CP_error_plantation_layout`.
+
 ## Errors instead of a Lua error
 - **ORCH-010** A placeable in the game's vine system that gives no usable rows (no vine data and no fence rows) no
   longer stops the scan with a Lua error: the scan fails with the error text `CP_error_plantation_unsupported`
   ("This plantation does not provide supported row data.").
-- **ORCH-011** Rows of one line with a gap of more than 0.1 m between them, or neighboring lines that are not one row
-  spacing apart, fail with `CP_error_plantation_layout` ("This plantation has gaps or irregular row spacing. Select a
-  continuous block of parallel rows.").
+- **ORCH-011** Every row of the crop inside the selection is used as it is (CourseCorrect, 8.1.0.3-cc.14; the user:
+  "it's all coffee, make it do coffee stuff"). A gap in a row is driven through (the row is one line from its first
+  plant to its last), and rows that are not exactly one row spacing apart keep their real places. Neither is an
+  error any more; the log line of ORCH-014 tells about them. (Upstream fails both with `CP_error_plantation_layout`;
+  that text stays in the language files but CourseCorrect no longer shows it.)
 - **ORCH-012** When there is no lane to drive between the rows (driving between them, with neighboring rows that
   don't overlap), the course generator gets no field border and the error is `CP_error_plantation_no_rows` ("There
   is no usable driving lane between these rows.").
@@ -42,7 +50,9 @@ with 'vineSegments'`) and no vine course could be made.
 - **ORCH-014** Every scan that meets orchard rows or plant nodes writes one info line to the game log, starting
   with `VineScanner:`: rows found or not, the number of lines, the spacing, the error text's name or `none`, and for
   each orchard placeable its type, where its rows came from (vine data, fence rows, the spacing method or the
-  measured spacing, or why it has none), its spacing and how many of its rows lie in the selection. A scan of a field
+  measured spacing, or why it has none), its spacing and how many of its rows lie in the selection. A gap
+  driven through or rows not one spacing apart (ORCH-011) are listed after `notes:`, with the row and the size of the
+  gap or the distance between the rows. A scan of a field
   without any orchard writes nothing.
 
 ## The field work job
@@ -55,6 +65,12 @@ with 'vineSegments'`) and no vine course could be made.
   at the field edge or a headland. Driving between rows of different lengths, the lane covers only the part where
   both neighbors are.
 
+- **ORCH-023** A vine course generator setting changed in multiplayer (Position of the course, Tools per course,
+  rows to skip, ...) reaches the server: the server looks the setting up among the vine settings too (upstream
+  looked only among the normal ones and the server logged `VehicleSettingsEvent.lua:139: attempt to index nil with
+  'readStream'`). A setting the server doesn't know is logged as an error, not a Lua error. (CourseCorrect,
+  8.1.0.3-cc.15)
+
 ## Vine turns
 - **ORCH-030** A vine turn plans its curve to end before the front of the machine reaches the plants, by the front
   marker distance plus the steering's lookahead distance, so the machine drives straight into the next row.
@@ -62,9 +78,10 @@ with 'vineSegments'`) and no vine course could be made.
   start of the next row, is within 0.25 m of the row's line, and so is the front of the machine (front marker
   distance ahead), and the machine points within 5 degrees of the row's direction. Other turns go back to field work
   as before, as soon as everything is lowered.
-- **ORCH-032** When a vine turn's course ends and the machine is still not lined up with the next row like that,
-  Courseplay stops the helper with an error, instead of turning around and trying to reach the row from the other
-  side.
+- **ORCH-032** When a vine turn's course ends and the machine is not lined up with the next row like that, the turn
+  ends as any other turn and the row's own steering lines the machine up (CourseCorrect, 8.1.0.3-cc.15; upstream
+  stops the helper with "left the course", which stopped the user's MB-trac after its first row on field 38). The
+  log gets one info line: `Vine turn ended <m> m beside the row (front <m> m), <m> m into it, direction ...`.
 - **ORCH-033** A row's first waypoint is marked as a row start only and its last as a row end only, also for a row
   that was turned around.
 - **ORCH-034** "When lifted: keep running" works in vine turns as in every other turn (KEEP-010).

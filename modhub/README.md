@@ -50,6 +50,13 @@ CourseCorrect is an edition of Courseplay, the long-running automation mod by th
 
 How to use: Courseplay menu > Settings > Global > HUD style: CourseCorrect (Classic brings the old HUD back).
 
+Changelog 8.1.0.3 (CourseCorrect build 15):
+- Vine courses: a helper not perfectly lined up after a turn goes on into the row instead of stopping.
+- Multiplayer: the vine course settings reach the server.
+
+Changelog 8.1.0.3 (CourseCorrect build 14):
+- Plantations: every row of the crop in the field is used as it is; gaps and uneven spacing no longer stop the course.
+
 Changelog 8.1.0.3 (CourseCorrect build 13):
 - Plantations that don't tell their row spacing: the spacing is measured from the rows, so the course can still be generated.
 - Every plantation scan writes one line to the log.
@@ -76,6 +83,13 @@ CourseCorrect ist eine Ausgabe von Courseplay, dem bewährten Automatisierungs-M
 - Ballensammler: bleibt auf dem Feld, lässt einen Ballen aus, an dem er feststeckt, ein Wickler fährt beim Wickeln weiter
 
 Bedienung: Courseplay-Menü > Einstellungen > Global > HUD-Stil: CourseCorrect (Classic bringt das alte HUD zurück).
+
+Changelog 8.1.0.3 (CourseCorrect Build 15):
+- Weinbergkurse: ein Helfer, der nach dem Wenden nicht genau ausgerichtet ist, fährt in die Reihe weiter, statt anzuhalten.
+- Multiplayer: die Einstellungen für Weinbergkurse kommen beim Server an.
+
+Changelog 8.1.0.3 (CourseCorrect Build 14):
+- Plantagen: jede Reihe der Frucht im Feld wird genommen, wie sie ist; Lücken und ungleiche Abstände verhindern den Kurs nicht mehr.
 
 Changelog 8.1.0.3 (CourseCorrect Build 13):
 - Plantagen, die ihren Reihenabstand nicht angeben: der Abstand wird aus den Reihen gemessen, damit der Kurs trotzdem erstellt werden kann.
@@ -104,6 +118,13 @@ CourseCorrect est une édition de Courseplay, le mod d'automatisation de l'équi
 
 Utilisation : menu Courseplay > Réglages > Global > Style du HUD : CourseCorrect (Classic rétablit l'ancien HUD).
 
+Changelog 8.1.0.3 (CourseCorrect build 15) :
+- Parcours de vigne : un ouvrier mal aligné après un demi-tour continue dans le rang au lieu de s'arrêter.
+- Multijoueur : les réglages des parcours de vigne arrivent au serveur.
+
+Changelog 8.1.0.3 (CourseCorrect build 14) :
+- Plantations : chaque rang de la culture dans le champ est pris tel quel ; les trous et les écarts irréguliers n'empêchent plus le parcours.
+
 Changelog 8.1.0.3 (CourseCorrect build 13) :
 - Plantations qui n'indiquent pas l'écart entre les rangs : l'écart est mesuré à partir des rangs, le parcours peut donc être créé.
 - Chaque détection de plantation écrit une ligne dans le log.
@@ -117,7 +138,7 @@ Changelog 8.1.0.3 (CourseCorrect build 12) :
 ## Before uploading
 
 - This is a fork of Courseplay by the Courseplay dev team, which is already on ModHub. ModHub rejects copies of existing mods, so this needs the Courseplay team's permission; the zip name `FS25_Courseplay` and version 8.1.0.3 are the same as the official mod's.
-- The version in modDesc.xml is `8.1.0.3-cc.13`; the suffix `-cc.13` was dropped because the form only takes four numbers (it is kept in the changelog line).
+- The version in modDesc.xml is `8.1.0.3-cc.15`; the suffix `-cc.15` was dropped because the form only takes four numbers (it is kept in the changelog line).
 - 364 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). Upstream's unit tests are left out (`.modignore`). All Lua files are under 0.5 MB. Upstream Courseplay's own code still calls `xpcall` (`CpUtil.lua`, `CourseGeneratorInterface.lua`), which ModHub doesn't accept.
 - 76 of the mod's 744 French texts are still in English, many of them the CourseCorrect panel and the new settings (German is complete apart from 2).
 - The mod's own modDesc.xml still has the original Courseplay description (with HTML links, English and German only, no CourseCorrect features), and its Czech, Chinese, Hungarian, Japanese and Korean titles still say Courseplay.

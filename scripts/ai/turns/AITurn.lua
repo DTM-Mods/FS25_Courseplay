@@ -1061,23 +1061,33 @@ function VineTurn:startTurn()
     self.state = self.states.TURNING
 end
 
-function VineTurn:isReadyToResumeFieldwork()
+--- How far the machine is from the next row's start: lateral error of the steering node and of the front of the
+--- machine, distance into the row, and whether it points within 5 degrees of the row.
+function VineTurn:getRowEntryErrors()
     local directionNode = self.vehicle:getAIDirectionNode()
     local rowStartNode = self.turnContext.turnEndWpNode.node
     local lateralError, _, distanceIntoRow = localToLocal(directionNode, rowStartNode, 0, 0, 0)
     local intakeOffset = math.max(0, self.turnContext.frontMarkerDistance)
     local intakeError = localToLocal(directionNode, rowStartNode, 0, 0, intakeOffset)
-    -- Keep the straight approach active until the steering reference reaches the row.
-    -- Check both the reference and the intake against the row axis.
-    return distanceIntoRow >= 0 and math.abs(lateralError) <= 0.25 and math.abs(intakeError) <= 0.25
-            and self.turnContext:isDirectionCloseToEndDirection(directionNode, 5)
+    return lateralError, intakeError, distanceIntoRow, self.turnContext:isDirectionCloseToEndDirection(directionNode, 5)
 end
 
+function VineTurn:isReadyToResumeFieldwork()
+    local lateralError, intakeError, distanceIntoRow, aligned = self:getRowEntryErrors()
+    -- Keep the straight approach active until the steering reference reaches the row.
+    -- Check both the reference and the intake against the row axis.
+    return distanceIntoRow >= 0 and math.abs(lateralError) <= 0.25 and math.abs(intakeError) <= 0.25 and aligned
+end
+
+--- CourseCorrect (ORCH-032): when the turn course ends and the machine isn't lined up that closely, it doesn't stop
+--- with "left the course" (upstream does): the turn ends as any other turn and the row's own steering lines it up.
+--- The log tells how far off it was.
 function VineTurn:onWaypointPassed(ix, course)
     if course == self.turnCourse and ix == course:getNumberOfWaypoints() and not self:isReadyToResumeFieldwork() then
-        self:debug('End of turn reached before a centered row entry, stopping fieldwork')
-        self.vehicle:stopCurrentAIJob(AIMessageCpError.new())
-        return
+        local lateralError, intakeError, distanceIntoRow, aligned = self:getRowEntryErrors()
+        CpUtil.infoVehicle(self.vehicle, 'Vine turn ended %.2f m beside the row (front %.2f m), %.2f m into it, '
+                .. 'direction %s: going on with the row', lateralError, intakeError, distanceIntoRow,
+                aligned and 'within 5 degrees' or 'more than 5 degrees off')
     end
     AITurn.onWaypointPassed(self, ix, course)
 end

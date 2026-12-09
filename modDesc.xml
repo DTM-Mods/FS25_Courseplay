@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-    <version>8.1.0.3-cc.13</version>
+    <version>8.1.0.3-cc.15</version>
 	<author>DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)</author>
 	<title>
 		<en>CourseCorrect</en>
@@ -48,6 +48,13 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - MP fix when starting a helper with an implements that is already unfolded.
 - Several bugfixes.
+
+Changelog 8.1.0.3-cc.15 (CourseCorrect)
+- Vine courses: a helper that is not perfectly lined up with the next row after a turn no longer stops with "left the course"; it goes on and steers into the row.
+- Multiplayer: the vine course settings (Position of the course and the others) now reach the server instead of causing a Lua error there.
+
+Changelog 8.1.0.3-cc.14 (CourseCorrect)
+- Plantations: every row of the crop in the field is used as it is. A row cut in two by the field outline, a gap in a row or rows not exactly evenly spaced no longer stop the course; gaps are driven through.
 
 Changelog 8.1.0.3-cc.13 (CourseCorrect)
 - Plantations that don't tell their row spacing: the spacing is measured from the rows themselves, so the course can still be generated.
@@ -112,6 +119,13 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - Fix für den MP, wenn ein Helfer mit einem Geräte gestartet wird, welches bereits ausgeklappt ist.
 - Weitere kleine bugfixes.
+
+Changelog 8.1.0.3-cc.15 (CourseCorrect)
+- Weinbergkurse: ein Helfer, der nach dem Wenden nicht genau auf die nächste Reihe ausgerichtet ist, hält nicht mehr mit "Kurs verlassen" an; er fährt weiter und lenkt in die Reihe.
+- Multiplayer: die Einstellungen für Weinbergkurse (Position des Kurses und die anderen) kommen jetzt beim Server an, statt dort einen Lua-Fehler auszulösen.
+
+Changelog 8.1.0.3-cc.14 (CourseCorrect)
+- Plantagen: jede Reihe der Frucht im Feld wird so genommen, wie sie ist. Eine vom Feldrand geteilte Reihe, eine Lücke in einer Reihe oder nicht ganz gleichmäßige Abstände verhindern den Kurs nicht mehr; Lücken werden durchfahren.
 
 Changelog 8.1.0.3-cc.13 (CourseCorrect)
 - Plantagen, die ihren Reihenabstand nicht angeben: der Abstand wird aus den Reihen selbst gemessen, damit der Kurs trotzdem erstellt werden kann.

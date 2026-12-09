@@ -3,6 +3,31 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.15
+
+Untested in the game.
+
+- Vine courses: on field 38 the course was made (42 rows, 41 lanes), but the MB-trac stopped after its first lane
+  with "left the course". That was upstream's strict check at the end of a vine turn: a machine not within 0.25 m
+  and 5 degrees of the next row was stopped. Now the turn ends as any other turn and the row's own steering lines it
+  up; the log tells how far off it was (`Vine turn ended ... m beside the row`).
+- Multiplayer: changing a vine course setting (Position of the course, Tools per course, rows to skip) gave the
+  server a Lua error (`VehicleSettingsEvent.lua:139: attempt to index nil with 'readStream'`) and the server never
+  got the setting. The server now looks among the vine settings too. This was in upstream Courseplay as well.
+
+## 8.1.0.3-cc.14
+
+Untested in the game.
+
+- Plantations: cc.13's new log line showed the real reason field 38 gave no "Generate course": the plantation does
+  tell its spacing (3.5 m), but the field outline cut its 42 coffee rows into 44 pieces, and the scan took the cut
+  as a gap in the plantation (`CP_error_plantation_layout`). A row cut in two by a notch in the field is now one
+  line from its first piece to its last, and so is the driving lane between rows. Only the ends of a row are cut at
+  the field's edge.
+- No more "gaps or irregular row spacing" refusal: every row of the crop inside the field is used as it is. A gap in
+  a row is driven through, and rows that aren't exactly one spacing apart keep their real places. The log line lists
+  them after `notes:`. (Upstream still refuses; the message stays in the language files, unused.)
+
 ## 8.1.0.3-cc.13
 
 Untested in the game.

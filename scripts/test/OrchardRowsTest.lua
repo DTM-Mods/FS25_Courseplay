@@ -165,6 +165,6 @@ assert(s:getScanError()=='CP_error_plantation_unsupported')
 system.nodes={}
 addVines(system,0,0,10,3,'grapes')
 addVines(system,0,20,100,3,'grapes')
-assert(not s:findVineNodesInField(polygon,0,5,false))
-assert(s:getScanError()=='CP_error_plantation_layout')
+-- CourseCorrect: a gap in a row is driven through, not an error (ORCH-011)
+assert(s:findVineNodesInField(polygon,0,5,false) and #s.lines==1 and not s:getScanError())
 print('Orchard overlap and error checks passed')
