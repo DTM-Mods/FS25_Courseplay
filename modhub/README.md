@@ -50,6 +50,10 @@ CourseCorrect is an edition of Courseplay, the long-running automation mod by th
 
 How to use: Courseplay menu > Settings > Global > HUD style: CourseCorrect (Classic brings the old HUD back).
 
+Changelog 8.1.0.3 (CourseCorrect build 13):
+- Plantations that don't tell their row spacing: the spacing is measured from the rows, so the course can still be generated.
+- Every plantation scan writes one line to the log.
+
 Changelog 8.1.0.3 (CourseCorrect build 12):
 - Orchard courses on coffee and banana plantations (Beans & Alpacas Pack): the rows are found and a vine course is made.
 - A plantation with gaps, uneven rows or no lane between them shows a message instead of an error.
@@ -72,6 +76,10 @@ CourseCorrect ist eine Ausgabe von Courseplay, dem bewährten Automatisierungs-M
 - Ballensammler: bleibt auf dem Feld, lässt einen Ballen aus, an dem er feststeckt, ein Wickler fährt beim Wickeln weiter
 
 Bedienung: Courseplay-Menü > Einstellungen > Global > HUD-Stil: CourseCorrect (Classic bringt das alte HUD zurück).
+
+Changelog 8.1.0.3 (CourseCorrect Build 13):
+- Plantagen, die ihren Reihenabstand nicht angeben: der Abstand wird aus den Reihen gemessen, damit der Kurs trotzdem erstellt werden kann.
+- Jede Plantagenerkennung schreibt eine Zeile ins Log.
 
 Changelog 8.1.0.3 (CourseCorrect Build 12):
 - Plantagenkurse für Kaffee- und Bananenplantagen (Beans & Alpacas Pack): die Reihen werden erkannt und ein Weinbergkurs erstellt.
@@ -96,6 +104,10 @@ CourseCorrect est une édition de Courseplay, le mod d'automatisation de l'équi
 
 Utilisation : menu Courseplay > Réglages > Global > Style du HUD : CourseCorrect (Classic rétablit l'ancien HUD).
 
+Changelog 8.1.0.3 (CourseCorrect build 13) :
+- Plantations qui n'indiquent pas l'écart entre les rangs : l'écart est mesuré à partir des rangs, le parcours peut donc être créé.
+- Chaque détection de plantation écrit une ligne dans le log.
+
 Changelog 8.1.0.3 (CourseCorrect build 12) :
 - Parcours de vergers sur les plantations de café et de bananes (Beans & Alpacas Pack) : les rangs sont détectés et un parcours de vigne est créé.
 - Une plantation avec des trous, des rangs irréguliers ou sans passage entre eux affiche un message au lieu d'une erreur.
@@ -105,7 +117,7 @@ Changelog 8.1.0.3 (CourseCorrect build 12) :
 ## Before uploading
 
 - This is a fork of Courseplay by the Courseplay dev team, which is already on ModHub. ModHub rejects copies of existing mods, so this needs the Courseplay team's permission; the zip name `FS25_Courseplay` and version 8.1.0.3 are the same as the official mod's.
-- The version in modDesc.xml is `8.1.0.3-cc.12`; the suffix `-cc.12` was dropped because the form only takes four numbers (it is kept in the changelog line).
+- The version in modDesc.xml is `8.1.0.3-cc.13`; the suffix `-cc.13` was dropped because the form only takes four numbers (it is kept in the changelog line).
 - 364 files would go into the zip; ModHub allows at most 128 (this repo's build has `max-files: 0`). Upstream's unit tests are left out (`.modignore`). All Lua files are under 0.5 MB. Upstream Courseplay's own code still calls `xpcall` (`CpUtil.lua`, `CourseGeneratorInterface.lua`), which ModHub doesn't accept.
 - 76 of the mod's 744 French texts are still in English, many of them the CourseCorrect panel and the new settings (German is complete apart from 2).
 - The mod's own modDesc.xml still has the original Courseplay description (with HTML links, English and German only, no CourseCorrect features), and its Czech, Chinese, Hungarian, Japanese and Korean titles still say Courseplay.

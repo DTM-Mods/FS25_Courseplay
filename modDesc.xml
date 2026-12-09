@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-    <version>8.1.0.3-cc.12</version>
+    <version>8.1.0.3-cc.13</version>
 	<author>DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)</author>
 	<title>
 		<en>CourseCorrect</en>
@@ -48,6 +48,10 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - MP fix when starting a helper with an implements that is already unfolded.
 - Several bugfixes.
+
+Changelog 8.1.0.3-cc.13 (CourseCorrect)
+- Plantations that don't tell their row spacing: the spacing is measured from the rows themselves, so the course can still be generated.
+- Every plantation scan writes one line to the log (rows found, spacing, error).
 
 Changelog 8.1.0.3-cc.12 (CourseCorrect)
 - Orchard courses on Beans & Alpacas coffee and banana plantations: the rows are found and a vine course is made (before, field detection stopped with a Lua error).
@@ -108,6 +112,10 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - Fix für den MP, wenn ein Helfer mit einem Geräte gestartet wird, welches bereits ausgeklappt ist.
 - Weitere kleine bugfixes.
+
+Changelog 8.1.0.3-cc.13 (CourseCorrect)
+- Plantagen, die ihren Reihenabstand nicht angeben: der Abstand wird aus den Reihen selbst gemessen, damit der Kurs trotzdem erstellt werden kann.
+- Jede Plantagenerkennung schreibt eine Zeile ins Log (gefundene Reihen, Abstand, Fehler).
 
 Changelog 8.1.0.3-cc.12 (CourseCorrect)
 - Plantagenkurse für Kaffee- und Bananenplantagen aus dem Beans & Alpacas Pack: die Reihen werden erkannt und ein Weinbergkurs erstellt (vorher brach die Felderkennung mit einem Lua-Fehler ab).

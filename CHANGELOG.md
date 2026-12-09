@@ -3,6 +3,20 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.13
+
+Untested in the game.
+
+- Plantations: on field 38 of the server save (42 coffee rows) the field detection drew the field but no "Generate
+  course" came up. The likely cause: the Beans & Alpacas plantation doesn't give its row spacing the way upstream's
+  fix expects (`getOrchardRowSpacing()`), so the scan stopped with "This plantation does not provide supported row
+  data." Courseplay now measures the spacing from the rows themselves (each row's distance to its nearest parallel
+  row, the middle value of them) when the plantation doesn't tell it, and also takes a plantation's fence segments
+  as its rows when they don't list their plants.
+- Every scan that meets orchard rows writes one line to the game log, starting with `VineScanner:`: rows found or
+  not, lines, spacing, error, and for each plantation where its rows came from. One test in the game now shows what
+  the plantation gives.
+
 ## 8.1.0.3-cc.12
 
 Untested in the game.

@@ -17,6 +17,13 @@ with 'vineSegments'`) and no vine course could be made.
   scanned twice.
 - **ORCH-004** Rows of another crop are not joined to the block, even at the same spacing and direction.
 - **ORCH-005** A scan that finds nothing, or fails, leaves no lines from the field scanned before.
+- **ORCH-006** A plantation that doesn't tell its row spacing (no `getOrchardRowSpacing()`, or not a number above 0)
+  is still scanned (CourseCorrect, 8.1.0.3-cc.13): each row's spacing is the distance to its nearest parallel row
+  that runs beside it, at least 0.5 m away, and the plantation's spacing is the middle value of them. Its rows then
+  give lines as in ORCH-002 (42 coffee rows 262.5 m long and 3.5 m apart give 42 lines at 3.5 m).
+- **ORCH-007** When none of a plantation's fence segments lists plant nodes, its fence segments are its rows, if the
+  plantation has plant nodes in the game's vine system or tells its row spacing. A fence that lists plant nodes for
+  some segments gives only those segments as rows, as in ORCH-001.
 
 ## Errors instead of a Lua error
 - **ORCH-010** A placeable in the game's vine system that gives no usable rows (no vine data and no fence rows) no
@@ -31,6 +38,12 @@ with 'vineSegments'`) and no vine course could be made.
 - **ORCH-013** The three error texts are in every language file of the mod (German in `translation_de.xml`, English
   in the others) and in `config/MasterTranslations.xml` (see PKG-012, PKG-014). Upstream lost them in its next
   translation update; CourseCorrect keeps them.
+
+- **ORCH-014** Every scan that meets orchard rows or plant nodes writes one info line to the game log, starting
+  with `VineScanner:`: rows found or not, the number of lines, the spacing, the error text's name or `none`, and for
+  each orchard placeable its type, where its rows came from (vine data, fence rows, the spacing method or the
+  measured spacing, or why it has none), its spacing and how many of its rows lie in the selection. A scan of a field
+  without any orchard writes nothing.
 
 ## The field work job
 - **ORCH-020** When the scan fails with an error, the field detection finishes as failed with that error's text,

@@ -43,37 +43,82 @@ end
 function VineScanner:setup() self.vineSystem=g_currentMission.vineSystem end
 function VineScanner:foundVines() return self.lines ~= nil and #self.lines>0 end
 function VineScanner:getScanError() return self.scanError end
+--- Spacing of rows read from the rows themselves, for a plantation that doesn't tell its spacing: for every row, the
+--- distance to its nearest parallel neighbor that runs beside it (at least 0.5 m away). Returns the per row
+--- spacing and the median of them (nil when no row has a neighbor).
+local function measureSpacing(rows)
+    local list,widths,all={},{},{}
+    for l in pairs(rows) do if valid(l) then table.insert(list,l) end end
+    for _,r in ipairs(list) do
+        local len=((r.x2-r.x1)^2+(r.z2-r.z1)^2)^0.5
+        local dx,dz=(r.x2-r.x1)/len,(r.z2-r.z1)/len
+        local best=math.huge
+        for _,q in ipairs(list) do
+            if q~=r then
+                local qlen=((q.x2-q.x1)^2+(q.z2-q.z1)^2)^0.5
+                if math.abs((q.x2-q.x1)*dx+(q.z2-q.z1)*dz)/qlen>0.9995 then
+                    local d=math.abs(((q.x1+q.x2)/2-r.x1)*dz-((q.z1+q.z2)/2-r.z1)*dx)
+                    local a,b=(q.x1-r.x1)*dx+(q.z1-r.z1)*dz,(q.x2-r.x1)*dx+(q.z2-r.z1)*dz
+                    if a>b then a,b=b,a end
+                    if d>=0.5 and d<best and math.min(b,len)-math.max(a,0)>0.01 then best=d end
+                end
+            end
+        end
+        if best<math.huge then widths[r]=best; table.insert(all,best) end
+    end
+    if #all==0 then return widths,nil end
+    table.sort(all)
+    return widths,all[math.ceil(#all/2)]
+end
 -- Coffee fence adapter based on HLLMR's PR #1352. Feature detection also permits
 -- other orchards exposing the same physical-row interface, without guessing crop layouts.
-function VineScanner:getVineSegmentsAndWidth(placeable)
+--- Returns the rows, the row spacing and, for a plantation whose spacing was measured, the spacing of each row;
+--- the fourth value says where the rows came from, for the log.
+function VineScanner:getVineSegmentsAndWidth(placeable,ownsVineNodes)
     if placeable.spec_vine then
-        return placeable.spec_vine.vineSegments,placeable.spec_vine.width
+        return placeable.spec_vine.vineSegments,placeable.spec_vine.width,nil,'spec_vine'
     end
-    if type(placeable.getOrchardRowSpacing)~='function' or type(placeable.getFence)~='function' then return end
+    if type(placeable.getFence)~='function' then return nil,nil,nil,'no vine data, no fence' end
     local fence=placeable:getFence()
-    local width=placeable:getOrchardRowSpacing()
-    if type(fence)~='table' or type(fence.segments)~='table' then return end
-    local rows={}
+    if type(fence)~='table' or type(fence.segments)~='table' then return nil,nil,nil,'fence without segments' end
+    local rows,withNodes,all={},{},{}
+    local hasNodeField=false
     for _,s in pairs(fence.segments) do
-        if type(s.vineNodes)=='table' and next(s.vineNodes) and type(s.getStartPos)=='function' and type(s.getEndPos)=='function' then
+        if type(s)=='table' and type(s.getStartPos)=='function' and type(s.getEndPos)=='function' then
             local x1,_,z1=s:getStartPos()
             local x2,_,z2=s:getEndPos()
-            rows[{x1=x1,z1=z1,x2=x2,z2=z2}]=s.vineNodes
+            local l={x1=x1,z1=z1,x2=x2,z2=z2}
+            all[l]=s.vineNodes or true
+            if s.vineNodes~=nil then hasNodeField=true end
+            if type(s.vineNodes)=='table' and next(s.vineNodes) then withNodes[l]=s.vineNodes end
         end
     end
-    return rows,width
+    local source='fence rows with plant nodes'
+    if next(withNodes) then
+        rows=withNodes
+    elseif not hasNodeField and (ownsVineNodes or type(placeable.getOrchardRowSpacing)=='function') then
+        -- the fence segments of a plantation are its rows, also when they don't list their plant nodes
+        rows,source=all,'fence rows'
+    else
+        return nil,nil,nil,'fence without rows'
+    end
+    local width=type(placeable.getOrchardRowSpacing)=='function' and placeable:getOrchardRowSpacing() or nil
+    if finite(width) and width>0 then return rows,width,nil,source..', getOrchardRowSpacing' end
+    local widths,median=measureSpacing(rows)
+    return rows,median,widths,source..', measured spacing'
 end
+--- The placeables with orchard rows, and which of them own plant nodes in the game's vine system.
 function VineScanner:getPlaceables()
     local result={}
     for _,p in pairs(self.vineSystem and self.vineSystem.nodes or {}) do result[p]=true end
     for _,p in pairs(g_currentMission.placeableSystem and g_currentMission.placeableSystem.placeables or {}) do
-        if p.spec_vine or p.getOrchardRowSpacing then result[p]=true end
+        if p.spec_vine or p.getOrchardRowSpacing then result[p]=result[p] or false end
     end
     return result
 end
 function VineScanner:hasVineNodesCloseBy(x,z)
-    for p in pairs(self:getPlaceables()) do
-        local rows,width=self:getVineSegmentsAndWidth(p)
+    for p,owns in pairs(self:getPlaceables()) do
+        local rows,width=self:getVineSegmentsAndWidth(p,owns)
         if rows and finite(width) and width>0 then
             for l in pairs(rows) do
                 if valid(l) and distance(l,x,z)<=self.maxStartDistance then return true end
@@ -91,19 +136,23 @@ local function crop(p)
     return s and (s.fruitTypeIndex or s.fruitType or p.typeName or 'vine') or p.typeName or p
 end
 function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
-    self.lines,self.width,self.fieldBorder,self.scanError=nil,nil,nil,nil
+    self.lines,self.width,self.fieldBorder,self.scanError,self.report=nil,nil,nil,nil,nil
     if not vertices or #vertices<3 or not finite(tx) or not finite(tz) then return false end
     local candidates,nearest,nearestDistance={},nil,math.huge
     local unsupportedDistance=math.huge
-    for p in pairs(self:getPlaceables()) do
-        local rows,width=self:getVineSegmentsAndWidth(p)
-        local usable=false
+    local report={}
+    for p,owns in pairs(self:getPlaceables()) do
+        local rows,width,widths,source=self:getVineSegmentsAndWidth(p,owns)
+        local usable,count,inside=false,0,0
         if type(rows)=='table' and finite(width) and width>0 then
             for l in pairs(rows) do
+                count=count+1
                 if valid(l) then
                     usable=true
+                    local rowWidth=widths and widths[l] or width
                     for _,part in ipairs(clip(l,vertices)) do
-                        local item={line=part,width=width,crop=crop(p)}
+                        inside=inside+1
+                        local item={line=part,width=rowWidth,crop=crop(p)}
                         table.insert(candidates,item)
                         local d=distance(part,tx,tz)
                         if d<nearestDistance then nearest,nearestDistance=item,d end
@@ -111,6 +160,8 @@ function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
                 end
             end
         end
+        table.insert(report,string.format('%s (%s, spacing %s, %d rows, %d inside)',tostring(p.typeName or '?'),
+            tostring(source),finite(width) and string.format('%.2f',width) or 'none',count,inside))
         if not usable then
             for node,owner in pairs(self.vineSystem and self.vineSystem.nodes or {}) do
                 if owner==p then
@@ -122,10 +173,11 @@ function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
             end
         end
     end
+    self.report=table.concat(report,'; ')
     if unsupportedDistance<math.huge and unsupportedDistance<=nearestDistance then
-        self.scanError='CP_error_plantation_unsupported'; return false
+        self.scanError='CP_error_plantation_unsupported'; return self:logScan(false)
     end
-    if not nearest then return false end
+    if not nearest then return self:logScan(false) end
     local ref,width=nearest.line,nearest.width
     local length=((ref.x2-ref.x1)^2+(ref.z2-ref.z1)^2)^0.5
     local dx,dz=(ref.x2-ref.x1)/length,(ref.z2-ref.z1)/length
@@ -152,11 +204,11 @@ function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
         table.sort(g.intervals,function(a,b) return a.a<b.a end)
         local a,b=g.intervals[1].a,g.intervals[1].b
         for j=2,#g.intervals do
-            if g.intervals[j].a>b+0.1 then self.scanError='CP_error_plantation_layout';return false end
+            if g.intervals[j].a>b+0.1 then self.scanError='CP_error_plantation_layout';return self:logScan(false) end
             b=math.max(b,g.intervals[j].b)
         end
         if i>1 and math.abs(g.lateral-groups[i-1].lateral-width)>tolerance then
-            self.scanError='CP_error_plantation_layout';return false
+            self.scanError='CP_error_plantation_layout';return self:logScan(false)
         end
         table.insert(lines,{x1=dx*a+nx*g.lateral,z1=dz*a+nz*g.lateral,x2=dx*b+nx*g.lateral,z2=dz*b+nz*g.lateral})
     end
@@ -173,7 +225,16 @@ function VineScanner:findVineNodesInField(vertices,tx,tz,isCustomField)
     lines.preserveEndpoints=true
     lines.selection=vertices
     self.lines,self.width,self.selection=lines,width,vertices
-    return true
+    return self:logScan(true)
+end
+--- One line in the log for every scan that met orchard rows or plant nodes: what was found and why it failed.
+function VineScanner:logScan(found)
+    if (found or self.scanError or (self.report and self.report~='')) and CpUtil and CpUtil.info then
+        CpUtil.info('VineScanner: %s, %s lines, spacing %s, error %s. Placeables: %s',found and 'rows found' or 'no rows',
+            self.lines and #self.lines or 0,self.width and string.format('%.2f',self.width) or 'none',
+            tostring(self.scanError or 'none'),self.report or 'none')
+    end
+    return found
 end
 -- Adjacent rows may have different lengths: only work between them over their overlap.
 function VineScanner.createDrivingLines(lines,width,between)

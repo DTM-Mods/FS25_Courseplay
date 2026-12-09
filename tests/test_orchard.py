@@ -10,7 +10,9 @@ from harness import ROOT, check, function_source, l10n, lupa_lua, runtime, test
 # A vine system with base game vineyards (spec_vine) and Beans & Alpacas plantations (fence rows, no spec_vine)
 SCANNER_ENV = """
 CpDebug = {DBG_COURSES = 1, DBG_FIELDWORK = 1}
-CpUtil = {debugVehicle = function() end, getCurrentVehicle = function() end, error = function() end}
+LOG = {}
+CpUtil = {debugVehicle = function() end, getCurrentVehicle = function() end, error = function() end,
+          info = function(f, ...) table.insert(LOG, string.format(f, ...)) end}
 MathUtil = {getYRotationFromDirection = function(x, z) return math.atan2(x, z) end}
 getWorldTranslation = function(n) return n.x, 0, n.z end
 function node(x, z) return {x = x, z = z} end
@@ -27,6 +29,21 @@ function addPlantation(system, x, z1, z2, spacing, crop, nodeX)
     system.nodes[n] = {typeName = crop, getOrchardRowSpacing = function() return spacing end,
                        getFence = function() return {segments = {segment}} end,
                        getVineFruitType = function() return crop end}
+end
+--- A plantation that doesn't tell its spacing; rows = list of {x1, z1, x2, z2}; listNodes = segments list plant nodes
+function addPlantationNoSpacing(system, rows, listNodes, ownsNodes)
+    local segments, p = {}, {typeName = 'pdlc_beansAndAlpacasPack.orchard',
+                             getVineFruitType = function() return 'COFFEE' end}
+    for _, r in ipairs(rows) do
+        local n = node(r[1], r[2])
+        local segment = {getStartPos = function() return r[1], 0, r[2] end,
+                         getEndPos = function() return r[3], 0, r[4] end}
+        if listNodes then segment.vineNodes = {[n] = true} end
+        table.insert(segments, segment)
+        if ownsNodes ~= false then system.nodes[n] = p end
+    end
+    p.getFence = function() return {segments = segments} end
+    return p
 end
 function scanner()
     g_currentMission = {vineSystem = {nodes = {}}}
@@ -364,3 +381,64 @@ def keep_running_in_vine_turns():
           "ORCH-034 a vine turn keeps implements running with When lifted: keep running (KEEP-010)")
     check(lua.eval("offTurn.workEndHandler ~= nil and offTurn.workEndHandler.keepRunning") is False,
           "ORCH-034 with switch off a vine turn doesn't keep them running")
+
+
+@test
+def spacing_measured_when_not_told():
+    lua = scan_runtime()
+    # field 38 of the user's save: 42 coffee rows, 262.5 m long, 3.5 m apart, in one plantation without the method
+    lua.execute("s, system = scanner(); rows = {}; for j = 0, 41 do local z = -999.245 + j * 3.5; "
+                "rows[#rows + 1] = {408.5, z, 671, z} end; addPlantationNoSpacing(system, rows, true); "
+                "poly = {{x = 404, z = -1003}, {x = 676, z = -1003}, {x = 676, z = -852}, {x = 404, z = -852}}; "
+                "found = s:findVineNodesInField(poly, 667.7, -857.4, false)")
+    check(lua.eval("found") is True and lua.eval("#s.lines") == 42 and abs(lua.eval("s.width") - 3.5) < 1e-6
+          and lua.eval("s:getScanError()") is None,
+          "ORCH-006 42 coffee rows 3.5 m apart without getOrchardRowSpacing give 42 lines at 3.5 m")
+    lua.execute("s, system = scanner(); rows = {}; for j = 0, 4 do rows[#rows + 1] = {j * 5, 0, j * 5, 100} end; "
+                "p = addPlantationNoSpacing(system, rows, true); p.getOrchardRowSpacing = function() return 0 end; "
+                "found = s:findVineNodesInField(FIELD, 0, 5, false)")
+    check(lua.eval("found") is True and lua.eval("#s.lines") == 5 and abs(lua.eval("s.width") - 5) < 1e-6,
+          "ORCH-006 a spacing of 0 is measured instead: five banana rows 5 m apart")
+    lua.execute("s, system = scanner(); addPlantationNoSpacing(system, {{0, 0, 0, 100}}, true); "
+                "found = s:findVineNodesInField(FIELD, 0, 5, false)")
+    check(lua.eval("found") is False and lua.eval("s:getScanError()") == "CP_error_plantation_unsupported",
+          "ORCH-006 one row has no neighbor to measure: CP_error_plantation_unsupported, no Lua error")
+
+
+@test
+def fence_rows_without_node_lists():
+    lua = scan_runtime()
+    lua.execute("s, system = scanner(); rows = {}; for j = 0, 4 do rows[#rows + 1] = {j * 3.5, 0, j * 3.5, 100} end; "
+                "addPlantationNoSpacing(system, rows, false); found = s:findVineNodesInField(FIELD, 0, 5, false)")
+    check(lua.eval("found") is True and lua.eval("#s.lines") == 5,
+          "ORCH-007 a plantation with plant nodes whose segments list none: its segments are its rows")
+    lua.execute("s, system = scanner(); rows = {}; for j = 0, 4 do rows[#rows + 1] = {j * 3.5, 0, j * 3.5, 100} end; "
+                "p = addPlantationNoSpacing(system, rows, false, false); "
+                "g_currentMission.placeableSystem = {placeables = {p}}; found = s:findVineNodesInField(FIELD, 0, 5, false)")
+    check(lua.eval("found") is False and lua.eval("s.lines") is None,
+          "ORCH-007 a fence without plant nodes and without a spacing (a banana rail) gives no rows")
+    lua.execute("s, system = scanner(); rows = {}; for j = 0, 4 do rows[#rows + 1] = {j * 3.5, 0, j * 3.5, 100} end; "
+                "p = addPlantationNoSpacing(system, rows, true); local f = p.getFence(); "
+                "table.insert(f.segments, {vineNodes = {}, getStartPos = function() return 50, 0, 0 end, "
+                "getEndPos = function() return 50, 0, 100 end}); p.getFence = function() return f end; "
+                "found = s:findVineNodesInField(FIELD, 0, 5, false)")
+    check(lua.eval("found") is True and lua.eval("#s.lines") == 5,
+          "ORCH-007 a segment without plant nodes beside listed ones is not a row")
+
+
+@test
+def every_orchard_scan_is_logged():
+    lua = scan_runtime()
+    lua.execute("s, system = scanner(); rows = {}; for j = 0, 4 do rows[#rows + 1] = {j * 3.5, 0, j * 3.5, 100} end; "
+                "addPlantationNoSpacing(system, rows, true); LOG = {}; s:findVineNodesInField(FIELD, 0, 5, false)")
+    line = lua.eval("LOG[1]") or ""
+    check(lua.eval("#LOG") == 1 and line.startswith("VineScanner: rows found, 5 lines, spacing 3.50, error none")
+          and "pdlc_beansAndAlpacasPack.orchard (fence rows with plant nodes, measured spacing, spacing 3.50, 5 rows, 5 inside)" in line,
+          f"ORCH-014 one info line per scan with the result and each placeable: {line}")
+    lua.execute("s, system = scanner(); system.nodes[node(0, 5)] = {typeName = 'unknown'}; LOG = {}; "
+                "s:findVineNodesInField(FIELD, 0, 5, false)")
+    line = lua.eval("LOG[1]") or ""
+    check("no rows" in line and "CP_error_plantation_unsupported" in line and "unknown (no vine data, no fence" in line,
+          f"ORCH-014 a failed scan logs its error and why the placeable has no rows: {line}")
+    lua.execute("s, system = scanner(); LOG = {}; s:findVineNodesInField(FIELD, 0, 5, false)")
+    check(lua.eval("#LOG") == 0, "ORCH-014 a field without orchards writes nothing")
