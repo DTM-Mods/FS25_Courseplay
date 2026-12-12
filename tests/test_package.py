@@ -58,7 +58,7 @@ def dtm_keys():
                 "CP_vehicle_courseGeneratorSetting_automaticHeadlands_",
                 "CP_vehicle_courseGeneratorSetting_headlandWidth_",
                 "CP_vehicle_courseGeneratorSetting_rowOverlapPercent_", "CP_vehicle_setting_keepImplementsRunning_",
-                "CP_error_plantation_"]
+                "CP_error_plantation_", "CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between", "CP_vehicle_vineCourseGeneratorSetting_vineStartRow_"]
     return [k for k in TEXTS_EN if k.startswith("CP_cc_") or any(k.startswith(s) for s in settings)]
 
 

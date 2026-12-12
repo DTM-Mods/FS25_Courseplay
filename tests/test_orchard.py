@@ -190,6 +190,29 @@ def no_lane_between_rows():
 
 
 @test
+def middle_of_the_row_choice():
+    root = ET.parse(ROOT / "config/VineCourseGeneratorSettingsSetup.xml").getroot()
+    setting = next(s for s in root.iter("Setting") if s.get("name") == "vineCenterOffset")
+    values = {v.get("name"): v.text for v in setting.iter("Value")}
+    texts = [t.text for t in setting.iter("Text")]
+    check(values.get("VINE_CENTER_OFFSET_BETWEEN") == "2" and texts[-1] == "between" and len(texts) == len(values) == 4
+          and setting.get("default").strip() == "0",
+          "ORCH-024 Position of the course offers a fourth choice, value 2, text between; On the vine stays the default")
+    key = "CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between"
+    check(l10n("en").get(key) == "Middle of the row (between two rows)"
+          and l10n("de").get(key) == "Zwischen den Reihen (Mitte der Gasse)", "ORCH-024 the English and German texts")
+    lua = scan_runtime()
+    lua.execute("s, system = scanner(); for i = 0, 4 do addPlantation(system, i * 3.5, 0, 100, 3.5, 'COFFEE') end; "
+                "s:findVineNodesInField(FIELD, 0, 5, false); "
+                "lanes = VineScanner.createDrivingLines(s.lines, 3.5, 2 ~= 0); middle = s:getCourseGeneratorVertices(2, 0, 5); "
+                "right = s:getCourseGeneratorVertices(1, 0, 5)")
+    xs = sorted(round(lua.eval(f"lanes[{i}].x1"), 6) for i in range(1, 5))
+    check(lua.eval("#lanes") == 4 and xs == [1.75, 5.25, 8.75, 12.25],
+          f"ORCH-024 five coffee rows 3.5 m apart give four lanes down the middle between them: {xs}")
+    check(lua.eval("middle ~= nil and #middle == #right"), "ORCH-024 the middle choice gets the same field border as right")
+
+
+@test
 def error_texts_in_every_language():
     keys = ["CP_error_plantation_unsupported", "CP_error_plantation_layout", "CP_error_plantation_no_rows"]
     en, de = l10n("en"), l10n("de")
@@ -500,3 +523,377 @@ def vine_settings_reach_the_server():
     lua.execute("NAME = 'nothing'; ERR = nil; ev = CourseGeneratorSettingsEvent.emptyNew(); ok = pcall(ev.readStream, ev, 1, CONN)")
     check(lua.eval("ok") is True and "nothing" in (lua.eval("ERR") or ""),
           "ORCH-023 an unknown setting is logged as an error, not a Lua error")
+
+
+def sprayer_runtime():
+    rel = "scripts/specializations/CpAIFieldWorker.lua"
+    lua = runtime(fakes=False, before="""
+        CpAIFieldWorker = {}
+        Sprayer = {}
+        LOG = {}
+        CHILDREN = {}
+        AIUtil = {getAllChildVehiclesWithSpecialization = function(v, spec) return CHILDREN, #CHILDREN > 0 end}
+        WorkWidthUtil = {hasWorkAreas = function(o) return o.workAreas end,
+                         getAIMarkers = function(o) return o:getAIMarkers() end}
+        CpUtil = {getName = function(o) return o.name end,
+                  infoVehicle = function(v, f, ...) table.insert(LOG, string.format(f, ...)) end}
+        function tractor(gameSays) return {getCanStartFieldWork = function() return gameSays end} end
+        function sprayer(name, workAreas, markers)
+            local s = {name = name, workAreas = workAreas}
+            if markers ~= nil then s.getAIMarkers = function() if markers then return 1, 2, 3 end end end
+            return s
+        end
+    """)
+    lua.execute("CpAIFieldWorker.sprayersLogged = setmetatable({}, {__mode = 'k'})")
+    lua.execute(function_source(rel, "CpAIFieldWorker.hasUsableSprayer"))
+    lua.execute(function_source(rel, "CpAIFieldWorker.logSprayer"))
+    return lua
+
+
+@test
+def sprayer_counts_as_field_tool():
+    lua = sprayer_runtime()
+    lua.execute("CHILDREN = {sprayer('AFS 600', true, nil)}; T = tractor(false)")
+    check(lua.eval("CpAIFieldWorker.hasUsableSprayer(T)") is True,
+          "ORCH-050 a sprayer with work areas but no game AI part counts (no Lua error from getAIMarkers)")
+    lua.execute("CHILDREN = {sprayer('Win Air', false, true)}")
+    check(lua.eval("CpAIFieldWorker.hasUsableSprayer(T)") is True,
+          "ORCH-050 a sprayer with AI markers counts")
+    lua.execute("CHILDREN = {sprayer('Nothing', false, false), sprayer('Bare', false, nil)}")
+    check(lua.eval("CpAIFieldWorker.hasUsableSprayer(T)") is False,
+          "ORCH-050 a sprayer without work areas or AI markers doesn't count")
+    lua.execute("CHILDREN = {}")
+    check(lua.eval("CpAIFieldWorker.hasUsableSprayer(T)") is False, "ORCH-050 no sprayer: nothing changes")
+    src = function_source("scripts/specializations/CpAIFieldWorker.lua", "CpAIFieldWorker:getCanStartCpFieldWork")
+    check("CpAIFieldWorker.hasUsableSprayer(self)" in src, "ORCH-050 the field work check asks hasUsableSprayer")
+
+
+@test
+def sprayer_logged_once():
+    lua = sprayer_runtime()
+    lua.execute("S = sprayer('AFS 600', true, nil); CHILDREN = {S}; T = tractor(false)")
+    lua.execute("for i = 1, 5 do CpAIFieldWorker.hasUsableSprayer(T) end")
+    check(lua.eval("#LOG") == 1, f"ORCH-051 one log line for repeated checks, got {lua.eval('#LOG')}")
+    check(lua.eval("LOG[1]") == "Sprayer AFS 600: game offers field work false, game AI part false, AI markers false,"
+          " work areas true -> Courseplay field work true", f"ORCH-051 log line text: {lua.eval('LOG[1]')}")
+    lua.execute("T2 = tractor(true); CpAIFieldWorker.hasUsableSprayer(T2)")
+    check(lua.eval("#LOG") == 2 and "game offers field work true" in lua.eval("LOG[2]"),
+          "ORCH-051 another tractor with the same sprayer gets its own line")
+
+
+@test
+def left_out_sprayer_is_lowered_by_courseplay():
+    rel = "scripts/ai/controllers/SprayerController.lua"
+    lua = runtime(fakes=False, before="""
+        SprayerController = {aimNozzle = function() end}
+        CALLS = {}
+        LOG = {}
+        function controller(inGameList)
+            local sprayer = {aiImplementStartLine = function() table.insert(CALLS, 'start') end,
+                             aiImplementEndLine = function() table.insert(CALLS, 'end') end}
+            local list = {}
+            if inGameList then table.insert(list, {object = sprayer}) end
+            local c = setmetatable({implement = sprayer,
+                                    vehicle = {getAttachedAIImplements = function() return list end},
+                                    info = function(self, f, ...) table.insert(LOG, string.format(f, ...)) end},
+                                   {__index = SprayerController})
+            return c
+        end
+    """)
+    for name in ("SprayerController:isLeftOutByGame", "SprayerController:onLowering", "SprayerController:onRaising"):
+        lua.execute(function_source(rel, name))
+    lua.execute("C = controller(false); C:onLowering(); C:onRaising(); C:onLowering()")
+    check(list(lua.eval("CALLS").values()) == ["start", "end", "start"],
+          f"ORCH-053 a sprayer the game left out is started and ended by Courseplay: {list(lua.eval('CALLS').values())}")
+    check(lua.eval("#LOG") == 1 and "not one of the game's AI implements" in lua.eval("LOG[1]"),
+          "ORCH-053 one log line per run")
+    lua.execute("CALLS = {}; C = controller(true); C:onLowering(); C:onRaising()")
+    check(lua.eval("#CALLS") == 0, "ORCH-053 a sprayer in the game's AI implements is left to the game")
+
+
+@test
+def left_out_sprayer_stays_up():
+    rel = "scripts/ai/controllers/SprayerController.lua"
+    lua = runtime(fakes=False, before="""
+        SprayerController = {aimNozzle = function() end}
+        MOVES = {}
+        function controller(needsLowering, inGameList)
+            local sprayer = {aiImplementStartLine = function() end, aiImplementEndLine = function() end,
+                             getAINeedsLowering = function() return needsLowering end}
+            local attacher = {getAttacherJointIndexFromObject = function(self, o) return o == sprayer and 3 or nil end,
+                              handleLowerImplementByAttacherJointIndex = function(self, i, d)
+                                  table.insert(MOVES, tostring(i) .. ':' .. tostring(d)) end}
+            sprayer.getAttacherVehicle = function() return attacher end
+            local list = {}
+            if inGameList then table.insert(list, {object = sprayer}) end
+            return setmetatable({implement = sprayer, leftOutLogged = true,
+                                 vehicle = {getAttachedAIImplements = function() return list end}},
+                                {__index = SprayerController})
+        end
+    """)
+    for name in ("SprayerController:isLeftOutByGame", "SprayerController:onLowering", "SprayerController:onRaising"):
+        lua.execute(function_source(rel, name))
+    lua.execute("C = controller(false, false); C:onLowering(); C:onRaising()")
+    check(lua.eval("#MOVES") == 0, "ORCH-054 a left-out sprayer that the AI doesn't lower (AFS 600) stays up: its hitch is not moved")
+    check("moveHitch" not in (ROOT / rel).read_text(encoding="utf-8"), "ORCH-054 the cc.18 hitch lowering is gone")
+    lua.execute("MOVES = {}; C = controller(true, false); C:onLowering(); C:onRaising()")
+    check(lua.eval("#MOVES") == 0, "ORCH-054 a sprayer whose AI setting asks for lowering is left to the start of the line")
+
+
+NOZZLE_ENV = """
+SprayerController = {NOZZLE_SIDE_OFFSET = 0.3}
+WorkAreaType = {SPRAYER = 7, OTHER = 1}
+LOG, MOVES = {}, {}
+PARENT = {}
+function getParent(n) return PARENT[n] or 0 end
+POS = {}
+function getWorldTranslation(n) local p = POS[n] or {0, 0, 0}; return p[1], p[2], p[3] end
+function worldToLocal(node, x, y, z) return x, y, z end
+ImplementUtil = {moveMovingToolToRotation = function(implement, tool, dt, target)
+    if tool.cur ~= target then table.insert(MOVES, target); tool.cur = target end
+    return false
+end}
+AIDriveStrategyVineFieldWorkCourse = {}
+function waypoint(x, z, rowStart, rowEnd)
+    return {x = x, z = z, isRowStart = function() return rowStart end, isRowEnd = function() return rowEnd end}
+end
+--- rows along z, 7 m apart, driven up and down: row i at x = 7 * (i - 1)
+function course(nRows)
+    local wps = {}
+    for i = 1, nRows do
+        local x = 7 * (i - 1)
+        local z1, z2 = 0, 100
+        if i % 2 == 0 then z1, z2 = 100, 0 end
+        table.insert(wps, waypoint(x, z1, true, false))
+        table.insert(wps, waypoint(x, (z1 + z2) / 2, false, false))
+        table.insert(wps, waypoint(x, z2, false, true))
+    end
+    local c = {waypoints = wps, ix = 1}
+    function c:getNumberOfWaypoints() return #self.waypoints end
+    function c:getCurrentWaypointIx() return self.ix end
+    return c
+end
+function controller(tools, areas)
+    local sprayer = {rootNode = 'root', spec_cylindered = {movingTools = tools}, spec_workArea = {workAreas = areas}}
+    return setmetatable({implement = sprayer, vehicle = {getAIDirectionNode = function() return 'dir' end},
+                         info = function(self, f, ...) table.insert(LOG, string.format(f, ...)) end,
+                         debug = function() end},
+                        {__index = SprayerController})
+end
+function rotTool(node) return {node = node, rotSpeed = 1, rotMin = -1.5, rotMax = 1.5, rotationAxis = 2, cur = 0} end
+function sprayArea(name) return {type = WorkAreaType.SPRAYER, start = name .. 's', width = name .. 'w', height = name .. 'h'} end
+"""
+
+NOZZLE_FUNCS = ["SprayerController.isBelow", "SprayerController:getSprayAreas", "SprayerController:getNozzle", "SprayerController:getNozzleSide",
+                "SprayerController.getCourseRows", "SprayerController.getNozzleSideForRow",
+                "SprayerController:aimNozzle", "SprayerController:updateNozzle", "SprayerController:update"]
+
+
+def nozzle_runtime():
+    rel = "scripts/ai/controllers/SprayerController.lua"
+    lua = runtime(fakes=False, before=NOZZLE_ENV)
+    for name in NOZZLE_FUNCS:
+        lua.execute(function_source(rel, name))
+    return lua
+
+
+@test
+def nozzle_side_alternates_with_the_rows():
+    lua = nozzle_runtime()
+    lua.execute("C = course(4); ROWS = SprayerController.getCourseRows(C)")
+    check(lua.eval("#ROWS") == 4, "ORCH-055 the four rows of the course are found")
+    sides = [lua.eval(f"SprayerController.getNozzleSideForRow(ROWS, {r})") for r in range(1, 5)]
+    check(sides == [1, -1, 1, -1], f"ORCH-055 the side changes with every change of direction: {sides}")
+    # driving +z the tractor's x is the world x, driving -z it is the world -x: the same side of the field every row
+    world = [s if r % 2 == 1 else -s for r, s in enumerate(sides, 1)]
+    check(world == [1, 1, 1, 1], f"ORCH-055 it points at the same side of the field, toward the rows still to come: {world}")
+    lua.execute("ONE = SprayerController.getCourseRows(course(1))")
+    check(lua.eval("SprayerController.getNozzleSideForRow(ONE, 1)") is None, "ORCH-055 a course of one row: no side")
+
+
+@test
+def nozzle_is_found_once():
+    lua = nozzle_runtime()
+    lua.execute("PARENT = {As = 'nozzle', nozzle = 'frame', Bs = 'frame'}; "
+                "C = controller({rotTool('arm'), rotTool('nozzle')}, {sprayArea('A')}); N = C:getNozzle(); C:getNozzle()")
+    check(lua.eval("N ~= nil and N.index") == 2 and lua.eval("#LOG") == 1 and "Turning nozzle: moving tool 2" in lua.eval("LOG[1]"),
+          "ORCH-055 the rotating moving tool with the spray area below it is the nozzle, one log line")
+    lua.execute("LOG = {}; C = controller({rotTool('frame')}, {sprayArea('B')}); C2 = controller({rotTool('arm')}, {sprayArea('A')}); "
+                "N1 = C:getNozzle(); N2 = C2:getNozzle()")
+    check(lua.eval("N1") is not None and lua.eval("N2") is None and "1 turning moving tools, 0 of them" in lua.eval("LOG[2]"),
+          "ORCH-055 a tool not above the spray areas is not used, the log says why")
+    lua.execute("LOG = {}; C = controller({rotTool('nozzle'), rotTool('frame')}, {sprayArea('A')}); N = C:getNozzle()")
+    check(lua.eval("N") is None and "2 turning moving tools, 2 of them" in lua.eval("LOG[1]"),
+          "ORCH-055 two candidate tools: none is turned")
+    lua.execute("LOG = {}; T = rotTool('nozzle'); T.rotMin, T.rotMax = nil, nil; N = controller({T}, {sprayArea('A')}):getNozzle()")
+    check(lua.eval("N") is None and lua.eval("#LOG") == 0, "ORCH-055 a tool without limits doesn't count, no log line")
+
+
+@test
+def nozzle_learns_its_sides():
+    lua = nozzle_runtime()
+    # spray area 2 m to the side of the sprayer: at rotMax on -x (one side), at rotMin on +x
+    lua.execute("""
+        PARENT = {As = 'nozzle', Aw = 'nozzle', Ah = 'nozzle'}
+        T = rotTool('nozzle')
+        C = controller({T}, {sprayArea('A')})
+        local function place() local x = T.cur == T.rotMax and -2 or (T.cur == T.rotMin and 2 or 0)
+            POS = {As = {x, 0, 0}, Aw = {x, 0, 0}, Ah = {x, 0, 0}} end
+        ImplementUtil.moveMovingToolToRotation = function(implement, tool, dt, target)
+            if tool.cur ~= target then table.insert(MOVES, target); tool.cur = target end
+            place(); return false end
+        C:getNozzle()
+        C.nozzleSide = 1
+        for i = 1, 4 do C:update(16) end
+    """)
+    check(list(lua.eval("MOVES").values()) == [1.5, -1.5] and lua.eval("C.nozzleSettled") is True,
+          f"ORCH-055 the wrong end is found by looking where the spray went, then it turns to the other end: {list(lua.eval('MOVES').values())}")
+    lua.execute("MOVES = {}; C.nozzleSide = -1; C.nozzleSettled = false; for i = 1, 3 do C:update(16) end")
+    check(list(lua.eval("MOVES").values()) == [1.5], "ORCH-055 once learned, it turns straight to the right end")
+    lua.execute("""
+        LOG = {}; T2 = rotTool('nozzle'); C2 = controller({T2}, {sprayArea('A')}); C2:getNozzle(); LOG = {}
+        POS = {}; ImplementUtil.moveMovingToolToRotation = function() return false end
+        C2.nozzleSide = 1; C2:update(16); C2:update(16)
+    """)
+    check(lua.eval("C2.nozzle.failed") is True and lua.eval("#LOG") == 1 and "don't move to a side" in lua.eval("LOG[1]"),
+          "ORCH-055 spray areas that stay in the middle: Courseplay stops turning it, one log line")
+
+
+@test
+def nozzle_aimed_at_row_ends_on_vine_courses_only():
+    lua = nozzle_runtime()
+    lua.execute("""
+        PARENT = {As = 'nozzle'}
+        C = controller({rotTool('nozzle')}, {sprayArea('A')})
+        COURSE = course(3)
+        local vine = true
+        C.driveStrategy = {fieldWorkCourse = COURSE, is_a = function(self, class) return vine and class == AIDriveStrategyVineFieldWorkCourse end}
+        COURSE.ix = 2; C:aimNozzle(false); S1 = C.nozzleSide
+        COURSE.ix = 3; C:aimNozzle(true); S2 = C.nozzleSide
+        COURSE.ix = 5; C:aimNozzle(false); S2b = C.nozzleSide
+        COURSE.ix = 6; C:aimNozzle(true); S3 = C.nozzleSide
+        vine = false; F = controller({rotTool('nozzle')}, {sprayArea('A')}); F.driveStrategy = C.driveStrategy
+        F:aimNozzle(false)
+    """)
+    check([lua.eval("S1"), lua.eval("S2"), lua.eval("S2b"), lua.eval("S3")] == [1, -1, -1, 1],
+          "ORCH-055 lowering aims at the row being driven, raising at the row end aims at the next row")
+    check(lua.eval("F.nozzleSide") is None and lua.eval("F.nozzle") is None, "ORCH-055 other courses don't turn it")
+    src = (ROOT / "scripts/ai/controllers/SprayerController.lua").read_text(encoding="utf-8")
+    low = function_source("scripts/ai/controllers/SprayerController.lua", "SprayerController:onLowering")
+    rai = function_source("scripts/ai/controllers/SprayerController.lua", "SprayerController:onRaising")
+    check("self:aimNozzle(false)" in low and "self:aimNozzle(true)" in rai,
+          "ORCH-055 lowering and raising aim the nozzle, for every sprayer (the check is inside aimNozzle)")
+
+
+@test
+def vine_course_starts_on_chosen_row():
+    rel = "scripts/courseGenerator/FieldworkCourseVine.lua"
+    lua = runtime(fakes=False, before="""
+        CourseGenerator = {Row = function(w, pts) return {x = pts[1].x} end}
+        FieldworkCourseVine = {}
+        OUTSIDE = nil
+        VineScanner = {createDrivingLines = function(lines, w, between, outside) OUTSIDE = outside; return lines end}
+        LINES = {preserveEndpoints = true}
+        for i = 1, 6 do table.insert(LINES, {x1 = i * 3.5, z1 = 0, x2 = i * 3.5, z2 = 100}) end
+    """)
+    lua.execute(function_source(rel, "FieldworkCourseVine.generateRows"))
+    def xs(start):
+        lua.execute(f"R = FieldworkCourseVine.generateRows(3.5, LINES, true, {start})")
+        return [lua.eval(f"R[{i}].x") for i in range(1, lua.eval("#R") + 1)]
+    check(xs("nil") == [3.5, 7, 10.5, 14, 17.5, 21] and xs(1) == xs("nil"), "ORCH-025 start on row 1: every row, as before")
+    check(xs(2) == [7, 10.5, 14, 17.5, 21], "ORCH-025 start on row 2: the first driving row is left out")
+    check(xs(9) == [21], "ORCH-025 a start row above the rows there are: the last row")
+    check(lua.eval("OUTSIDE") is False and xs(0) and lua.eval("OUTSIDE") is True,
+          "ORCH-025 start 0 asks for the driving row outside the first row")
+    root = ET.parse(ROOT / "config/VineCourseGeneratorSettingsSetup.xml").getroot()
+    s = next(x for x in root.iter("Setting") if x.get("name") == "vineStartRow")
+    check((s.get("min"), s.get("max"), s.get("default")) == ("0", "5", "1"), "ORCH-025 the setting: 0 to 5, default 1")
+    key = "CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title"
+    check(l10n("en").get(key) == "Start on row" and l10n("de").get(key) == "Mit Reihe beginnen", "ORCH-025 its texts")
+    job = (ROOT / "scripts/ai/jobs/CpAIJobFieldWork.lua").read_text(encoding="utf-8")
+    gen = (ROOT / "scripts/courseGenerator/CourseGeneratorInterface.lua").read_text(encoding="utf-8")
+    check("vineSettings.vineStartRow and vineSettings.vineStartRow:getValue() or 1" in job and "tx, tz, startRow == 0" in job
+          and "generateRows(workWidth, lines, offset ~= 0, startRow)" in gen,
+          "ORCH-025 the job passes the setting to the vine course generator")
+
+
+@test
+def outside_lane_covers_every_row():
+    lua = scan_runtime()
+    lua.execute("s, system = scanner(); for i = 0, 5 do addPlantation(system, i * 3.5, 0, 100, 3.5, 'COFFEE') end; "
+                "s:findVineNodesInField(FIELD, 0, 5, false); "
+                "plain = VineScanner.createDrivingLines(s.lines, 3.5, true); out = VineScanner.createDrivingLines(s.lines, 3.5, true, true); "
+                "onVine = VineScanner.createDrivingLines(s.lines, 3.5, false, true); "
+                "border = s:getCourseGeneratorVertices(2, 0, 5, true)")
+    xs = sorted(round(lua.eval(f"out[{i}].x1"), 6) for i in range(1, lua.eval("#out") + 1))
+    check(lua.eval("#plain") == 5 and xs == [-1.75, 1.75, 5.25, 8.75, 12.25, 15.75],
+          f"ORCH-025 six rows give five lanes between them, plus one 1.75 m outside the first row: {xs}")
+    check(round(lua.eval("out[1].x1"), 6) == -1.75 and abs(lua.eval("out[1].z2 - out[1].z1")) == 100,
+          "ORCH-025 the outside lane comes first and runs along the first row's whole length")
+    check(lua.eval("#onVine") == 6, "ORCH-025 on the vine: no extra lane")
+    check(lua.eval("border ~= nil") and min(lua.eval(f"border[{i}].x") for i in range(1, lua.eval("#border") + 1)) < -1.75,
+          "ORCH-025 the field border includes the outside lane")
+    # lanes 0, 2, 4 (skip 1), nozzle toward the next lane, last one away from the one before: every plant row is sprayed
+    lanes = [-1.75, 5.25, 12.25]
+    plants = [i * 3.5 for i in range(6)]
+    sprayed = set()
+    for i, x in enumerate(lanes):
+        side = 1 if i + 1 < len(lanes) else 1  # toward the next lane, the last one away from the one before: +x here
+        sprayed |= {p for p in plants if 0 < (p - x) * side < 2 * 3.5}
+    check(sorted(sprayed) == plants, f"ORCH-025 start 0 and skip 1 spray every plant row: {sorted(sprayed)}")
+
+
+@test
+def sprayer_mist_materials_from_the_game():
+    rel = "scripts/CpSprayerMaterials.lua"
+    lua = runtime(files=[rel], fakes=False, before="""
+        LOG = {}
+        CpUtil = {info = function(f, ...) table.insert(LOG, string.format(f, ...)) end}
+        addModEventListener = function() end
+        Utils = {prependedFunction = function(old, new) return function(...) new(...); return old(...) end end}
+        HOLDERS_LOADED = 0
+        MaterialManager = {loadModMaterialHolders = function() HOLDERS_LOADED = HOLDERS_LOADED + 1 end}
+        FT = {LIQUIDFERTILIZER = 1, LIQUIDLIME = 2}
+        MT = {sprayer = 1, sprayerCannonSolid = 2, sprayerCannonBillboard = 3}
+        g_fillTypeManager = {getFillTypeIndexByName = function(self, n) return FT[n] end}
+        function newManager(materials)
+            return {materials = materials, getMaterialTypeByName = function(self, n) return MT[n] end,
+                getMaterial = function(self, ft, mt, i) local a = self.materials[ft]; a = a and a[MT[mt]]; return a and a[i] end,
+                materialHolderLoaded = function(self, node) HOLDER_KEPT = node end}
+        end
+        LOADS = {}
+        g_i3DManager = {loadI3DFileAsync = function(self, f, onCreate, phys, cb, target, args)
+            table.insert(LOADS, f)
+            -- the game's holder: its onCreate callbacks set the liquid fertilizer sprayer and both cannon materials
+            local m = g_materialManager.materials
+            m[1] = m[1] or {}
+            m[1][1] = {[1] = 900}; m[1][2] = {[1] = 901}; m[1][3] = {[1] = 902}
+            cb(target, 77, nil, args)
+        end}
+    """)
+    # NF Marsch: its own holder, sprayer materials for liquid fertilizer and liquid lime, no cannon materials
+    lua.execute("g_materialManager = newManager({[1] = {[1] = {[1] = 100}}, [2] = {[1] = {[1] = 200}}}); "
+                "S = setmetatable({}, {__index = CpSprayerMaterials}); S:loadMap(); S:update(16); S:update(16)")
+    check(list(lua.eval("LOADS").values()) == ["data/effects/sprayer/sprayerMeshes_materialHolder.i3d"],
+          "ORCH-058 cannon materials missing: the game's sprayer material holder is loaded, once")
+    check(lua.eval("g_materialManager.materials[1][2][1]") == 901 and lua.eval("g_materialManager.materials[1][3][1]") == 902,
+          "ORCH-058 the mist materials are there afterwards")
+    check(lua.eval("g_materialManager.materials[1][1][1]") == 100 and lua.eval("g_materialManager.materials[2][1][1]") == 200,
+          "ORCH-058 the map's own materials are kept")
+    check(lua.eval("HOLDER_KEPT") == 77, "ORCH-058 the holder's nodes are kept like a mod's material holder")
+    check("this map has no LIQUIDFERTILIZER/sprayerCannonSolid" in lua.eval("LOG[1]") and lua.eval("LOG[2]") == "Sprayer mist: materials loaded",
+          "ORCH-058 logged")
+    lua.execute("LOADS = {}; g_materialManager = newManager({[1] = {[2] = {[1] = 5}, [3] = {[1] = 6}}}); "
+                "S = setmetatable({}, {__index = CpSprayerMaterials}); S:loadMap(); S:update(16)")
+    check(lua.eval("#LOADS") == 0, "ORCH-058 a map that has them: nothing loaded")
+    lua.execute("LOADS = {}; g_materialManager = newManager({[1] = {[1] = {[1] = 100}}}); CpSprayerMaterials:loadMap(); "
+                "MaterialManager.loadModMaterialHolders(g_materialManager)")
+    check(lua.eval("#LOADS") == 1 and lua.eval("HOLDERS_LOADED") == 1,
+          "ORCH-058 checked when the game loads the mods' material holders (before the vehicles), and the game's own loading still runs")
+    lua.execute("CpSprayerMaterials:update(16)")
+    check(lua.eval("#LOADS") == 1, "ORCH-058 the first update doesn't load it a second time")
+    lua.execute("LOADS = {}; g_dedicatedServerInfo = {}; g_materialManager = newManager({}); "
+                "S = setmetatable({}, {__index = CpSprayerMaterials}); S:loadMap(); S:update(16); g_dedicatedServerInfo = nil")
+    check(lua.eval("#LOADS") == 0, "ORCH-058 a dedicated server is left alone")
+    md = (ROOT / "modDesc.xml").read_text(encoding="utf-8")
+    check('<sourceFile filename="scripts/CpSprayerMaterials.lua"/>' in md, "ORCH-058 loaded by modDesc")

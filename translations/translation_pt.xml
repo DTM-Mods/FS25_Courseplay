@@ -365,10 +365,13 @@
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_left" text="Lado esquerdo da cepa"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_center" text="Por cima da cepa"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_right" text="Lado direito da cepa"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between" text="Middle of the row (between two rows)"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_title" text="Alfaia por rota."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_tooltip" text="Quantos veículos com a mesma alfaia podem trabalhar juntos. A distância entre veículos está ligada á configuração de comboio. Mais informação no Menu de ajuda."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_title" text="Linha cepas a saltar"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_tooltip" text="Saltar linhas de cepas só deve ser usado, quando a alfaia trablalha em ambos os lados da cepa (esquerda e direita)."/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title" text="Start on row"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_tooltip" text="Which driving row of the course to start on, counted from the edge where the course starts. 0 starts just outside the first row (with Middle of the row): for a sprayer that sprays two rows to one side, like the AFS 600, use 0 and skip 1 so every row is sprayed."/>
     <!---->
     <!--Global settings-->
     <!---->

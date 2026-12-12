@@ -216,9 +216,10 @@ function CpAIJobFieldWork:onClickGenerateFieldWorkCourse(callback)
     local ok, course
     if self.foundVines then
         local vineSettings = vehicle:getCpVineSettings()
+        local startRow = vineSettings.vineStartRow and vineSettings.vineStartRow:getValue() or 1
         local vertices, width, startingPoint, rowAngleDeg = g_vineScanner:getCourseGeneratorVertices(
                 vineSettings.vineCenterOffset:getValue(),
-                tx, tz
+                tx, tz, startRow == 0
         )
         if not vertices then
             self.vineScanError = g_vineScanner:getScanError()
@@ -237,7 +238,8 @@ function CpAIJobFieldWork:onClickGenerateFieldWorkCourse(callback)
                 -- no multitools until we fix the generation for vines
                 1,
                 g_vineScanner:getLines(),
-                vineSettings.vineCenterOffset:getValue())
+                vineSettings.vineCenterOffset:getValue(),
+                startRow)
         callback(course)
     else
         self.courseGeneratorInterface:startGeneration(

@@ -365,10 +365,13 @@
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_left" text="덩굴 왼쪽"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_center" text="덩굴 위"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_right" text="덩굴 오른쪽"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between" text="Middle of the row (between two rows)"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_title" text="작업 장비 수"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_tooltip" text="작업에 사용할 장비의 수를 설정합니다. 더 자세한 내용은 도움말 메뉴를 참조하세요."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_title" text="건너뛸 덩굴"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_tooltip" text="장비가 양쪽(왼쪽 및 오른쪽)에서 작업할 때만 건너뛸 덩굴을 설정합니다."/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title" text="Start on row"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_tooltip" text="Which driving row of the course to start on, counted from the edge where the course starts. 0 starts just outside the first row (with Middle of the row): for a sprayer that sprays two rows to one side, like the AFS 600, use 0 and skip 1 so every row is sprayed."/>
     <!---->
     <!--Global settings-->
     <!---->

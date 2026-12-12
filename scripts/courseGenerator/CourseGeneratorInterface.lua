@@ -207,7 +207,8 @@ function CourseGeneratorInterface:generateVineCourse(
         rowsToSkip,
         multiTools,
         lines,
-        offset
+        offset,
+        startRow
 )
     CourseGenerator.clearDebugObjects()
     local field = CourseGenerator.Field('', 0, CpMathUtil.pointsFromGame(fieldPolygon))
@@ -228,7 +229,7 @@ function CourseGeneratorInterface:generateVineCourse(
     status, self.generatedCourse = xpcall(
             function()
                 return CourseGenerator.FieldworkCourseVine(context,
-                        CourseGenerator.FieldworkCourseVine.generateRows(workWidth, lines, offset ~= 0))
+                        CourseGenerator.FieldworkCourseVine.generateRows(workWidth, lines, offset ~= 0, startRow))
             end,
             function(err)
                 printCallstack();

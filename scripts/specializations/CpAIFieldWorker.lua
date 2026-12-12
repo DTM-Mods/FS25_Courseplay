@@ -260,6 +260,37 @@ function CpAIFieldWorker:onCpFinished()
  
 end
 
+--- CourseCorrect (ORCH-050): a sprayer counts as a field tool when Courseplay can work out its width itself, from
+--- its work areas or its AI markers, also when the game doesn't offer it for field work (the Beans & Alpacas Pack's
+--- Kuhn AFS 600 orchard sprayer left only "Silo work"). The AI markers are read only when the sprayer has the
+--- game's AI part (getAIMarkers), so a sprayer without it can't cause a Lua error here.
+CpAIFieldWorker.sprayersLogged = setmetatable({}, {__mode = "k"})
+
+function CpAIFieldWorker.hasUsableSprayer(vehicle)
+    local usable = false
+    for _, sprayer in ipairs(AIUtil.getAllChildVehiclesWithSpecialization(vehicle, Sprayer)) do
+        local hasAIPart = type(sprayer.getAIMarkers) == "function"
+        local hasWorkAreas = WorkWidthUtil.hasWorkAreas(sprayer) and true or false
+        local hasMarkers = hasAIPart and (WorkWidthUtil.getAIMarkers(sprayer, true)) ~= nil or false
+        local ok = hasWorkAreas or hasMarkers
+        CpAIFieldWorker.logSprayer(vehicle, sprayer, hasAIPart, hasMarkers, hasWorkAreas, ok)
+        usable = usable or ok
+    end
+    return usable
+end
+
+--- ORCH-051: one info line per tractor and sprayer, so the log tells what the game and Courseplay make of it.
+function CpAIFieldWorker.logSprayer(vehicle, sprayer, hasAIPart, hasMarkers, hasWorkAreas, ok)
+    if CpAIFieldWorker.sprayersLogged[sprayer] == vehicle then
+        return
+    end
+    CpAIFieldWorker.sprayersLogged[sprayer] = vehicle
+    local gameFieldWork = vehicle.getCanStartFieldWork ~= nil and vehicle:getCanStartFieldWork() or false
+    CpUtil.infoVehicle(vehicle, "Sprayer %s: game offers field work %s, game AI part %s, AI markers %s, work areas %s"
+            .. " -> Courseplay field work %s", CpUtil.getName(sprayer), tostring(gameFieldWork), tostring(hasAIPart),
+            tostring(hasMarkers), tostring(hasWorkAreas), tostring(ok))
+end
+
 function CpAIFieldWorker:getCanStartCpFieldWork()
     self:updateAIFieldWorkerImplementData()
     -- built in helper can't handle it, but we may be able to ...
@@ -284,6 +315,8 @@ function CpAIFieldWorker:getCanStartCpFieldWork()
             AIUtil.hasChildVehicleWithSpecialization(self, PushHandTool) or
             -- Harvester with cutter on trailer attached.
             AIUtil.hasCutterOnTrailerAttached(self) or
+            --- CourseCorrect: sprayers the game itself doesn't offer for field work (ORCH-050).
+            CpAIFieldWorker.hasUsableSprayer(self) or
             --- precision farming
             AIUtil.hasChildVehicleWithSpecialization(self, nil, CpUtil.getSoilSamplerSpecName()) or 
             --- FS22_aPalletAutoLoader from Achimobil: https://bitbucket.org/Achimobil79/ls22_palletautoloader/src/master/

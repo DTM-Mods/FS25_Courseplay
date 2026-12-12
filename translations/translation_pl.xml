@@ -365,10 +365,13 @@
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_left" text="Lewa strona winorośli"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_center" text="Na winorośli"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_right" text="Prawa strona winorośli"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between" text="Middle of the row (between two rows)"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_title" text="Narzędzia na kurs"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_tooltip" text="Ile narzędzi może ze sobą współpracować. Więcej informacji w menu pomocy."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_title" text="Winorośle do pominięcia"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_tooltip" text="Pomijanie winorośli należy używać tylko wtedy, gdy narzędzie działa na obu winoroślach (lewej i prawej)."/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title" text="Start on row"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_tooltip" text="Which driving row of the course to start on, counted from the edge where the course starts. 0 starts just outside the first row (with Middle of the row): for a sprayer that sprays two rows to one side, like the AFS 600, use 0 and skip 1 so every row is sprayed."/>
     <!---->
     <!--Global settings-->
     <!---->

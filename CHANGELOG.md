@@ -3,6 +3,114 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.24
+
+Clean-up after the AFS 600 mist was confirmed working in the game with cc.23.
+
+- Removed the sprayer part `CpSprayerEffects` (ORCH-056, ORCH-057, ORCH-059): the Precision Farming spray switch,
+  CourseCorrect running the sprayer's own effects every tick, and the one-time spray report. The spray report showed
+  Precision Farming has no nozzle effects on the AFS 600, so none of it was needed; the mist comes back through the
+  materials fix alone (ORCH-058, unchanged).
+
+## 8.1.0.3-cc.23
+
+Untested in the game.
+
+- Sprayers: the spray report (cc.22) showed what draws the AFS 600's thick mist: six plates at the outlets, fixed to
+  liquid fertilizer, using its mist-cannon materials, all with `hasValidMaterial=false`. A plate looks its material
+  up once, when the sprayer loads; cc.21 added the materials about 20 seconds after that. Now CourseCorrect adds
+  them when the game loads the mods' material holders, after the map's and before any vehicle (ORCH-058). The report
+  also showed Precision Farming has no nozzle effects on the AFS 600.
+
+## 8.1.0.3-cc.22
+
+Untested in the game.
+
+- Sprayers: cc.21 loaded the missing mist materials (the log confirms it), but the AFS 600 still had no thick mist.
+  The Beans & Alpacas Pack is encrypted, so the first time a sprayer sprays CourseCorrect now writes one report to
+  the log (`Spray report:` lines) of every effect it has, how each is set, and which materials the game has for its
+  fill type (ORCH-059). That shows what the mist needs instead of guessing.
+
+## 8.1.0.3-cc.21
+
+Untested in the game.
+
+- Sprayers: the real reason the AFS 600 had no thick mist on NF Marsch (ORCH-058). The mist is drawn with two
+  materials of the game's sprayer material holder (liquid fertilizer `sprayerCannonSolid` and
+  `sprayerCannonBillboard`). Each map loads that holder itself; NF Marsch loads its own copy (with liquid lime
+  added) that leaves those two out, so the mist had no material and only the thin particles showed. Once the game
+  runs, CourseCorrect checks for them and, when they are missing, loads the game's own holder, keeping every
+  material the map and the mods had set. The log says so: `Sprayer mist: this map has no ... material`.
+
+## 8.1.0.3-cc.20
+
+Untested in the game.
+
+- Sprayers: cc.19 switched Precision Farming's nozzle spray off for fungicide, but the AFS 600 still had no thick mist
+  at its outlets. Now CourseCorrect runs the sprayer's own effects itself, every tick (ORCH-057): with Precision
+  Farming and a fill type it doesn't handle, the sprayer's own effects are on while it sprays, as in the game without
+  mods, and any that got stopped in between are started again. The spray sound Precision Farming deletes is loaded
+  again from the sprayer's xml and plays with them. Fertilizer, lime, herbicide and games without Precision Farming
+  are left alone.
+- Sprayers: the AFS 600 stays up while it sprays (ORCH-054). cc.18 lowered its hitch at every row and it dragged on
+  the ground; its own AI setting says it works raised, like the base game's vineyard sprayer.
+
+## 8.1.0.3-cc.19
+
+Untested in the game.
+
+- Vine courses: "Start on row" can be 0, a driving lane just outside the first plant row (ORCH-025). With the AFS 600
+  use Middle of the row, start 0 and one row to skip: it sprays rows 1 and 2 from outside, then 3 and 4, and so on,
+  so every row gets sprayed (cc.18 left the edge rows out).
+- Sprayers: the nozzle now turns toward the next row, where the rows not sprayed yet are (on the last row, away from
+  the row before), instead of away from it (ORCH-055).
+- Sprayers: the AFS 600's thick mist is back with Precision Farming (ORCH-056). Precision Farming draws its own thin
+  nozzle spray and hides the sprayer's own effects; with a fill type it doesn't handle (fungicide) CourseCorrect now
+  lets the sprayer show its own effects. Fertilizer, lime and herbicide keep Precision Farming's spray. Without
+  Precision Farming nothing changes.
+
+## 8.1.0.3-cc.18
+
+Built for the local test, not tried yet.
+
+- Sprayers: with cc.17 the AFS 600 was turned on and sprayed, but stayed up. The start of a line lowers a tool only
+  when its own AI setting asks for it, and the AFS 600's says no (like the base game's vineyard sprayer). For a
+  sprayer the game left out and whose AI setting says no, Courseplay now lowers its hitch at the start of a row and
+  raises it for the turn, the way the player's lower key does.
+- Vine courses: "Position of the course" has a new choice, "Middle of the row (between two rows)" (ORCH-024). The
+  course runs down the middle of each lane between two rows, for a sprayer like the AFS 600 that drives between the
+  rows. The MB-trac had "On the vine" (the default), so it drove on top of the coffee rows. Left and right
+  already gave these lanes; the new choice just says so. "On the vine" stays the default.
+- Sprayers: the AFS 600 sprays to one side only; its nozzle turns (left mouse button) to spray the two rows on the
+  left or on the right. Pointing straight ahead it only fogs the lane, which is why "Needs fungicide" never cleared.
+  On a vine course the helper now turns the nozzle at the end of every row, toward the side away from the next row
+  (on the last row, toward the row before), so it keeps spraying the same side of the field and switches between left
+  and right with every change of direction (ORCH-055). It learns which end of the nozzle's swing is left by looking
+  where the spray went.
+- Vine courses: new setting "Start on row" (ORCH-025): the course can start on the second (up to fifth) driving
+  row from the edge.
+
+## 8.1.0.3-cc.17
+
+In the game: the AFS 600 was turned on and sprayed, but stayed up (fixed in cc.18).
+
+- Sprayers: with cc.16 the AFS 600 course could be made, but the helper never lowered or turned on the sprayer.
+  Courseplay lowers and turns on implements through the game's list of AI implements, and the game leaves the
+  AFS 600 out of it (cc.16's log line: game offers field work false, game AI part true, AI markers true, work
+  areas true). The sprayer controller now starts and ends its lines itself for a sprayer the game left out, as
+  the cutter controller does; sprayers the game handles are left to the game.
+
+## 8.1.0.3-cc.16
+
+Untested in the game at release; in the game the course could be made, the sprayer stayed off (fixed in cc.17).
+
+- Sprayers: the Kuhn AFS 600 orchard sprayer of the Beans & Alpacas Pack left the MB-trac only "Silo work", because
+  the game doesn't offer it for field work, so no fungicide course could be made. A sprayer now counts as a field
+  tool when Courseplay can measure its working width itself (work areas or AI markers). The AI markers are only
+  read when the sprayer has the game's AI part, so a sprayer without it causes no Lua error.
+- The log gets one line per tractor and sprayer: `Sprayer <name>: game offers field work ..., game AI part ...,
+  AI markers ..., work areas ... -> Courseplay field work ...`.
+
 ## 8.1.0.3-cc.15
 
 Untested in the game.

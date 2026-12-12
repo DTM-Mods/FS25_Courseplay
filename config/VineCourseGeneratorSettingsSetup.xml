@@ -13,15 +13,18 @@
                 <Value name="VINE_CENTER_OFFSET_LEFT">-1</Value>
                 <Value name="VINE_CENTER_OFFSET_CENTER">0</Value>
                 <Value name="VINE_CENTER_OFFSET_RIGHT">1</Value>
+                <Value name="VINE_CENTER_OFFSET_BETWEEN">2</Value>
             </Values>
             <Texts>
                 <Text>left</Text>
                 <Text>center</Text>
                 <Text>right</Text>
+                <Text>between</Text>
             </Texts>
         </Setting>
         <!--se to max 1 due to unexpected complication with the new generator-->
         <!--Setting classType="AIParameterSettingList" name="vineMultiTools" min="1" max="1" default="1"/-->
         <Setting classType="AIParameterSettingList" name="vineRowsToSkip" min="0" max="4" default="0"/>
+        <Setting classType="AIParameterSettingList" name="vineStartRow" min="0" max="5" default="1"/>
     </SettingSubTitle>
 </Settings>

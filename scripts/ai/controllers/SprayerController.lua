@@ -24,6 +24,248 @@ function SprayerController:init(vehicle, sprayer)
 end
 
 -------------------------
+--- CourseCorrect: sprayers the game left out (ORCH-053)
+-------------------------
+
+--- True when the game left this sprayer out of the field worker's AI implements (the Beans & Alpacas Pack's Kuhn
+--- AFS 600 orchard sprayer): the game then never starts or ends its lines, so it would stay raised and off.
+function SprayerController:isLeftOutByGame()
+    if type(self.implement.aiImplementStartLine) ~= "function" or self.vehicle.getAttachedAIImplements == nil then
+        return false
+    end
+    for _, implement in pairs(self.vehicle:getAttachedAIImplements()) do
+        if implement.object == self.implement then
+            return false
+        end
+    end
+    return true
+end
+
+--- Lowers, unfolds and turns on the sprayer like the game does for its own AI implements (the same call the
+--- cutter controller makes), only for a sprayer the game left out.
+function SprayerController:onLowering()
+    if self:isLeftOutByGame() then
+        if not self.leftOutLogged then
+            self.leftOutLogged = true
+            self:info("Sprayer is not one of the game's AI implements: Courseplay lowers and turns it on itself")
+        end
+        self.implement:aiImplementStartLine()
+    end
+    self:aimNozzle(false)
+end
+
+function SprayerController:onRaising()
+    if self:isLeftOutByGame() then
+        self.implement:aiImplementEndLine()
+    end
+    self:aimNozzle(true)
+end
+
+--- ORCH-054: the start of a line lowers a tool only when its own AI setting says so (Attachable.lua:1721,
+--- <ai><needsLowering>). The AFS 600 says no, like the base game's vineyard sprayer: it sprays raised, lowered it drags
+--- on the ground. So Courseplay doesn't lower the hitch of a left-out sprayer either (cc.18 did, taken out in cc.20).
+
+-------------------------
+--- CourseCorrect: the turning nozzle of an orchard sprayer (ORCH-055)
+-------------------------
+--- The Kuhn AFS 600 sprays to one side only: its nozzle turns (the player holds the left mouse button) to spray the
+--- two rows on the left or on the right. On a vine course Courseplay turns it at every row: toward the next row of the
+--- course, where the rows not sprayed yet are (on the last row, away from the row before), which keeps it pointing at
+--- the same side of the field while the direction of travel changes from row to row.
+
+--- Smallest side offset (m) of the spray area from the sprayer that tells which side the nozzle points to.
+SprayerController.NOZZLE_SIDE_OFFSET = 0.3
+
+--- True when node is somewhere below parent.
+function SprayerController.isBelow(node, parent)
+    local n = node
+    for _ = 1, 64 do
+        if n == nil or n == 0 then
+            return false
+        end
+        if n == parent then
+            return true
+        end
+        n = getParent(n)
+    end
+    return false
+end
+
+function SprayerController:getSprayAreas()
+    local areas = {}
+    local spec = self.implement.spec_workArea
+    for _, area in pairs(spec and spec.workAreas or {}) do
+        if area.type == WorkAreaType.SPRAYER and area.start ~= nil and area.width ~= nil and area.height ~= nil then
+            table.insert(areas, area)
+        end
+    end
+    return areas
+end
+
+--- The moving tool that turns the spray: it rotates between two limits and the spray areas hang below it. Found once,
+--- with one log line; false when the sprayer has none (or more than one, then Courseplay leaves them alone).
+function SprayerController:getNozzle()
+    if self.nozzle ~= nil then
+        return self.nozzle or nil
+    end
+    local spec = self.implement.spec_cylindered
+    local areas = self:getSprayAreas()
+    local found, rotating = {}, 0
+    for i, tool in ipairs(spec and spec.movingTools or {}) do
+        if tool.node ~= nil and tool.rotSpeed ~= nil and tool.rotMin ~= nil and tool.rotMax ~= nil
+                and tool.rotationAxis ~= nil and tool.rotMin ~= tool.rotMax then
+            rotating = rotating + 1
+            for _, area in ipairs(areas) do
+                if SprayerController.isBelow(area.start, tool.node) then
+                    table.insert(found, {tool = tool, index = i, limitFor = {}})
+                    break
+                end
+            end
+        end
+    end
+    if #found == 1 then
+        self.nozzle = found[1]
+        self:info("Turning nozzle: moving tool %d (axis %d, %.2f to %.2f): Courseplay turns it at every row of a vine course",
+                found[1].index, found[1].tool.rotationAxis, found[1].tool.rotMin, found[1].tool.rotMax)
+    else
+        self.nozzle = false
+        if rotating > 0 then
+            self:info("No turning nozzle used: %d turning moving tools, %d of them above the %d spray areas",
+                    rotating, #found, #areas)
+        end
+    end
+    return self.nozzle or nil
+end
+
+--- The side (+1 or -1, in the tractor's frame) the spray points to, or nil when it is too close to the middle.
+function SprayerController:getNozzleSide()
+    local directionNode = self.vehicle:getAIDirectionNode()
+    local areas = self:getSprayAreas()
+    if directionNode == nil or #areas == 0 then
+        return nil
+    end
+    local sum = 0
+    for _, area in ipairs(areas) do
+        for _, node in ipairs({area.start, area.width, area.height}) do
+            local wx, wy, wz = getWorldTranslation(node)
+            local x = worldToLocal(directionNode, wx, wy, wz)
+            sum = sum + x
+        end
+    end
+    local rx, ry, rz = getWorldTranslation(self.implement.rootNode)
+    local offset = sum / (3 * #areas) - worldToLocal(directionNode, rx, ry, rz)
+    if math.abs(offset) < SprayerController.NOZZLE_SIDE_OFFSET then
+        return nil
+    end
+    return offset > 0 and 1 or -1
+end
+
+--- The rows of a course: first and last waypoint, middle point and direction.
+function SprayerController.getCourseRows(course)
+    local rows, startIx = {}, nil
+    for i = 1, course:getNumberOfWaypoints() do
+        local wp = course.waypoints[i]
+        if wp:isRowStart() then
+            startIx = i
+        end
+        if wp:isRowEnd() and startIx ~= nil then
+            local s, e = course.waypoints[startIx], wp
+            local dx, dz = e.x - s.x, e.z - s.z
+            local length = math.sqrt(dx * dx + dz * dz)
+            if length > 0.1 then
+                table.insert(rows, {startIx = startIx, endIx = i, x = (s.x + e.x) / 2, z = (s.z + e.z) / 2,
+                                    dx = dx / length, dz = dz / length})
+            end
+            startIx = nil
+        end
+    end
+    return rows
+end
+
+--- The side (+1 or -1, in the frame of a vehicle driving the row) the nozzle must point to on row r: toward the
+--- next row, or on the last row away from the row before. Nil for a course of one row.
+function SprayerController.getNozzleSideForRow(rows, r)
+    local row = rows[r]
+    local ox, oz
+    if rows[r + 1] then
+        ox, oz = rows[r + 1].x - row.x, rows[r + 1].z - row.z
+    elseif rows[r - 1] then
+        ox, oz = row.x - rows[r - 1].x, row.z - rows[r - 1].z
+    else
+        return nil
+    end
+    -- x of the offset in the frame of the row (z along the row, y up)
+    local x = ox * row.dz - oz * row.dx
+    if math.abs(x) < 0.01 then
+        return nil
+    end
+    return x > 0 and 1 or -1
+end
+
+--- Picks the side for the row being started (lowering) or the next row (raising, at the end of a row).
+function SprayerController:aimNozzle(nextRow)
+    local strategy = self.driveStrategy
+    if strategy == nil or AIDriveStrategyVineFieldWorkCourse == nil or strategy.is_a == nil
+            or not strategy:is_a(AIDriveStrategyVineFieldWorkCourse) or strategy.fieldWorkCourse == nil then
+        return
+    end
+    if self:getNozzle() == nil then
+        return
+    end
+    local course = strategy.fieldWorkCourse
+    if self.nozzleRows == nil or self.nozzleCourse ~= course then
+        self.nozzleRows, self.nozzleCourse = SprayerController.getCourseRows(course), course
+    end
+    local ix = course:getCurrentWaypointIx() or 1
+    local rows = self.nozzleRows
+    local r
+    for i, row in ipairs(rows) do
+        if nextRow then
+            if row.startIx > ix then
+                r = i
+                break
+            end
+        elseif ix <= row.endIx then
+            r = i
+            break
+        end
+    end
+    local side = r and SprayerController.getNozzleSideForRow(rows, r)
+    if side ~= nil and side ~= self.nozzleSide then
+        self.nozzleSide = side
+        self.nozzleSettled = false
+        self:debug("Turning nozzle to side %d for row %d of %d", side, r, #rows)
+    end
+end
+
+--- Turns the nozzle to the end of its swing that sprays to the wanted side. Which end that is, is learned by looking
+--- where the spray areas are once it got there; when it is the wrong side, it turns to the other end.
+function SprayerController:updateNozzle(dt)
+    local nozzle = self.nozzle
+    if not nozzle or self.nozzleSide == nil or self.nozzleSettled or nozzle.failed then
+        return
+    end
+    local tool = nozzle.tool
+    local target = nozzle.limitFor[self.nozzleSide] or tool.rotMax
+    if ImplementUtil.moveMovingToolToRotation(self.implement, tool, dt, target) then
+        return
+    end
+    local side = self:getNozzleSide()
+    if side == nil then
+        nozzle.failed = true
+        self:info("Turning nozzle: the spray areas don't move to a side, Courseplay stops turning it")
+        return
+    end
+    local other = target == tool.rotMax and tool.rotMin or tool.rotMax
+    nozzle.limitFor[side], nozzle.limitFor[-side] = target, other
+    self.nozzleSettled = side == self.nozzleSide
+end
+
+function SprayerController:update(dt)
+    self:updateNozzle(dt)
+end
+
+-------------------------
 --- Refill handling
 -------------------------
 

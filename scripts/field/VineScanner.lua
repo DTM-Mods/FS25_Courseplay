@@ -249,9 +249,19 @@ function VineScanner:logScan(found)
     return found
 end
 -- Adjacent rows may have different lengths: only work between them over their overlap.
-function VineScanner.createDrivingLines(lines,width,between)
+-- outsideFirst (CourseCorrect, ORCH-025): also a lane half a row spacing outside the first row, along its whole length.
+function VineScanner.createDrivingLines(lines,width,between,outsideFirst)
     if not between then return lines end
     local result={preserveEndpoints=lines.preserveEndpoints}
+    if outsideFirst and #lines>=2 then
+        local a,b=lines[1],lines[2]
+        local len=((a.x2-a.x1)^2+(a.z2-a.z1)^2)^0.5
+        if len>0.01 then
+            local dx,dz=(a.x2-a.x1)/len,(a.z2-a.z1)/len
+            local normal=((b.x1-a.x1)*dz-(b.z1-a.z1)*dx)/2
+            table.insert(result,{x1=a.x1-dz*normal,z1=a.z1+dx*normal,x2=a.x2-dz*normal,z2=a.z2+dx*normal})
+        end
+    end
     for i=1,#lines-1 do
         local a,b=lines[i],lines[i+1]
         local len=((a.x2-a.x1)^2+(a.z2-a.z1)^2)^0.5
@@ -271,8 +281,8 @@ function VineScanner.createDrivingLines(lines,width,between)
     end
     return result
 end
-function VineScanner:getCourseGeneratorVertices(offset,tx,tz)
-    local lines=self.lines and VineScanner.createDrivingLines(self.lines,self.width,offset~=0)
+function VineScanner:getCourseGeneratorVertices(offset,tx,tz,outsideFirst)
+    local lines=self.lines and VineScanner.createDrivingLines(self.lines,self.width,offset~=0,outsideFirst)
     if not lines or #lines==0 then self.scanError='CP_error_plantation_no_rows';return end
     local first=lines[1]
     local len=((first.x2-first.x1)^2+(first.z2-first.z1)^2)^0.5

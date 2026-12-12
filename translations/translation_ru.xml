@@ -365,10 +365,13 @@
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_left" text="слева от лозы"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_center" text="над лозой"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_right" text="справа от лозы"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between" text="Middle of the row (between two rows)"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_title" text="Инструментов на курсе"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_tooltip" text="Сколько инструментов может работать вместе. Больше информации в меню помощи."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_title" text="Пропускать лозы"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_tooltip" text="Пропустить лозы следует использовать только тогда, когда инструмент работает на обеих лозах (слева и справа)."/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title" text="Start on row"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_tooltip" text="Which driving row of the course to start on, counted from the edge where the course starts. 0 starts just outside the first row (with Middle of the row): for a sprayer that sprays two rows to one side, like the AFS 600, use 0 and skip 1 so every row is sprayed."/>
     <!---->
     <!--Global settings-->
     <!---->

@@ -365,10 +365,13 @@
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_left" text="Lado izquierdo del vide"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_center" text="En el vide"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_right" text="Lado derecho del vide"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between" text="Middle of the row (between two rows)"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_title" text="Herramientas por curo."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_tooltip" text="Cuantas herramientas poçueden trabajar juntas. Más informción en el menú de ayuda."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_title" text="Vides a saltar"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_tooltip" text="Saltar las vides sólo debe ser usado, cuando la herramienta trabaje en ambos lados (Izquierda y Derecha)."/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title" text="Start on row"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_tooltip" text="Which driving row of the course to start on, counted from the edge where the course starts. 0 starts just outside the first row (with Middle of the row): for a sprayer that sprays two rows to one side, like the AFS 600, use 0 and skip 1 so every row is sprayed."/>
     <!---->
     <!--Global settings-->
     <!---->

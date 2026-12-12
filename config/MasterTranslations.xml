@@ -1251,6 +1251,10 @@
 			<Text language="de"><![CDATA[Rechts von der Rebe]]></Text>
 			<Text language="en"><![CDATA[Right side of the vine]]></Text>
 		</Translation>
+		<Translation name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between">
+			<Text language="de"><![CDATA[Zwischen den Reihen (Mitte der Gasse)]]></Text>
+			<Text language="en"><![CDATA[Middle of the row (between two rows)]]></Text>
+		</Translation>
 		<Translation name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_title">
 			<Text language="de"><![CDATA[Geräte auf Kurs]]></Text>
 			<Text language="en"><![CDATA[Tools per course]]></Text>
@@ -1266,6 +1270,14 @@
 		<Translation name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_tooltip">
 			<Text language="de"><![CDATA[Reben überspringen sollte nur benutzt werden, wenn mit einem Gerät beide Reben (links und rechts) bearbeitet werden.]]></Text>
 			<Text language="en"><![CDATA[Skip vines should only be used, when the tool works on both vines (left and right).]]></Text>
+		</Translation>
+		<Translation name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title">
+			<Text language="de"><![CDATA[Mit Reihe beginnen]]></Text>
+			<Text language="en"><![CDATA[Start on row]]></Text>
+		</Translation>
+		<Translation name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_tooltip">
+			<Text language="de"><![CDATA[Mit welcher Fahrspur der Kurs beginnt, gezählt vom Rand, an dem er startet. 0 beginnt direkt außerhalb der ersten Reihe (mit Zwischen den Reihen): für eine Spritze, die zwei Reihen zu einer Seite spritzt, wie die AFS 600, 0 und 1 überspringen wählen, dann wird jede Reihe gespritzt.]]></Text>
+			<Text language="en"><![CDATA[Which driving row of the course to start on, counted from the edge where the course starts. 0 starts just outside the first row (with Middle of the row): for a sprayer that sprays two rows to one side, like the AFS 600, use 0 and skip 1 so every row is sprayed.]]></Text>
 		</Translation>
 	</Category>
 	<Category name="Global settings">	

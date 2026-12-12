@@ -365,10 +365,13 @@
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_left" text="Links von der Rebe"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_center" text="Auf der Rebe"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_right" text="Rechts von der Rebe"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineCenterOffset_between" text="Zwischen den Reihen (Mitte der Gasse)"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_title" text="Geräte auf Kurs"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineMultiTools_tooltip" text="Wie viele Geräte auf diesem Kurs arbeiten. Mehr Informationen im Hilfemenü."/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_title" text="Reben überspringen"/>
     <text name="CP_vehicle_vineCourseGeneratorSetting_vineRowsToSkip_tooltip" text="Reben überspringen sollte nur benutzt werden, wenn mit einem Gerät beide Reben (links und rechts) bearbeitet werden."/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_title" text="Mit Reihe beginnen"/>
+    <text name="CP_vehicle_vineCourseGeneratorSetting_vineStartRow_tooltip" text="Mit welcher Fahrspur der Kurs beginnt, gezählt vom Rand, an dem er startet. 0 beginnt direkt außerhalb der ersten Reihe (mit Zwischen den Reihen): für eine Spritze, die zwei Reihen zu einer Seite spritzt, wie die AFS 600, 0 und 1 überspringen wählen, dann wird jede Reihe gespritzt."/>
     <!---->
     <!--Global settings-->
     <!---->

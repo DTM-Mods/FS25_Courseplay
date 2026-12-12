@@ -71,6 +71,21 @@ with 'vineSegments'`) and no vine course could be made.
   'readStream'`). A setting the server doesn't know is logged as an error, not a Lua error. (CourseCorrect,
   8.1.0.3-cc.15)
 
+- **ORCH-024** "Position of the course" has a fourth choice, "Middle of the row (between two rows)" (value 2,
+  German "Zwischen den Reihen (Mitte der Gasse)"), for a tool that drives between the rows, like the Kuhn AFS 600
+  (ORCH-055): the course runs down the middle of each lane between two neighboring rows, the same lanes as the
+  left and right choices, and "On the vine" stays the default. A saved choice keeps its value. (CourseCorrect,
+  8.1.0.3-cc.18; the MB-trac had "On the vine" and drove on the coffee rows.)
+
+- **ORCH-025** The vine course settings have "Start on row" (0 to 5, default 1; German "Mit Reihe beginnen"): the
+  course starts on that driving row, counted from the edge where the course starts, and the rows before it are left
+  out; the rows to skip count from there. A number above the rows there are starts on the last row. 0, with the
+  course between the rows, adds a driving row half a row spacing outside the first plant row, along that row's whole
+  length, and starts there; the field border includes it. With the AFS 600 spraying the two rows toward the next
+  driving row (ORCH-055), start 0 and one row to skip spray every plant row: rows 1 and 2 from outside, then 3 and 4,
+  and so on; on the last driving row it sprays away from the row before, which covers the last plant row.
+  (CourseCorrect, 8.1.0.3-cc.18; start 0 in cc.19)
+
 ## Vine turns
 - **ORCH-030** A vine turn plans its curve to end before the front of the machine reaches the plants, by the front
   marker distance plus the steering's lookahead distance, so the machine drives straight into the next row.
@@ -86,26 +101,51 @@ with 'vineSegments'`) and no vine course could be made.
   that was turned around.
 - **ORCH-034** "When lifted: keep running" works in vine turns as in every other turn (KEEP-010).
 
+## Tools
+- **ORCH-050** A sprayer counts as a field tool when Courseplay can work out its width itself, from its work areas
+  or its AI markers, also when the game doesn't offer it for field work, so field work and vine courses are
+  offered for it. The AI markers are read only when the sprayer has the game's AI part (`getAIMarkers`); a sprayer
+  without it is judged by its work areas and causes no Lua error. (CourseCorrect, 8.1.0.3-cc.16; the Kuhn AFS 600
+  orchard sprayer of the Beans & Alpacas Pack left the MB-trac only "Silo work".)
+- **ORCH-051** For each tractor and sprayer the log gets one info line: `Sprayer <name>: game offers field work
+  <true/false>, game AI part <true/false>, AI markers <true/false>, work areas <true/false> -> Courseplay field work
+  <true/false>`, only once even though the check runs every frame.
+- **ORCH-053** A sprayer the game left out of the field worker's AI implements (the AFS 600: the game offers no field
+  work for it) gets no start or end of line from the game, so it stayed raised and off. Courseplay's sprayer
+  controller then starts and ends its lines itself when the implements are lowered and raised (the same call the
+  cutter controller makes), which unfolds, lowers and turns it on and back. A sprayer that is one of the game's AI
+  implements is left to the game, as before. The log gets one info line per run: `<sprayer>: Sprayer is not one of
+  the game's AI implements: Courseplay lowers and turns it on itself`. (CourseCorrect, 8.1.0.3-cc.17)
+- **ORCH-054** The start of a line lowers a tool only when its own AI setting asks for it (`<ai><needsLowering>`);
+  the AFS 600 says no, like the base game's vineyard sprayer: it sprays raised. Courseplay leaves the hitch of such a
+  sprayer alone, so it stays up while it sprays (cc.18 lowered it, and the AFS 600 dragged on the ground; taken out
+  in cc.20). A sprayer whose AI setting asks for lowering is lowered by the start of the line, as before.
+  (CourseCorrect, 8.1.0.3-cc.20)
+
+- **ORCH-055** A sprayer whose spray turns to one side (the AFS 600: its nozzle turns while the player holds the left
+  mouse button, and it then sprays the two rows on that side) is turned by Courseplay on a vine course: at the end of
+  each row it turns toward the row of the course after the next one (where the rows not sprayed yet are), or on the
+  last row away from the row before, and it keeps that side while the row is driven. So it points at the same side of the field the whole time and
+  changes between left and right every time the direction of travel changes. The nozzle is the one moving tool that
+  rotates between two limits and has the spray areas below it; which limit sprays to which side Courseplay learns by
+  looking where the spray areas are when the nozzle got there, and it turns to the other limit when that is the wrong
+  side. A sprayer with no such tool, or more than one, or whose spray areas don't move to a side, is not turned; the
+  log tells which with one line. Other courses don't turn it. (CourseCorrect, 8.1.0.3-cc.18; toward the next row since
+  cc.19, away from it before)
+
+- **ORCH-058** The thick mist of a mist-cannon sprayer (the AFS 600) needs two materials of the game's sprayer
+  material holder (`data/effects/sprayer/sprayerMeshes_materialHolder.i3d`: liquid fertilizer `sprayerCannonSolid` and
+  `sprayerCannonBillboard`). A map loads that holder itself; a map with its own copy that leaves them out (NF Marsch,
+  whose copy adds liquid lime) has no mist, only the thin particles. The AFS 600's mist plates are fixed to liquid
+  fertilizer and look their material up once, when the sprayer loads. So CourseCorrect checks for them when the game
+  loads the mods' material holders (after the map's, before any vehicle; the first update is only a fallback) and,
+  when one is missing, loads the game's own holder and logs it (`Sprayer mist: this map has no ... material`);
+  every material the map or a mod had set before is put back, so only the missing ones are added. On a map that has
+  them nothing is loaded. A dedicated server, which draws nothing, is left alone. (CourseCorrect, 8.1.0.3-cc.21)
+
 ## In the game
 - **ORCH-040** On a coffee or banana plantation of the Beans & Alpacas Pack the field detection finds the rows, the
   generated course runs along them, and a coffee harvester drives from one row into the next without turning
   around. [manual]
-</content>
-</invoke>
-<invoke name="Bash">
-<parameter name="command">cd "/c/Users/groov/OneDrive/Documents/My Games/FarmingSimulator2025/MOD PROJECTS/FS25_Courseplay"; python -I - <<'EOF'
-import pathlib
-p=pathlib.Path('docs/specs/README.md'); t=p.read_bytes().decode('utf-8'); nl='\r\n' if '\r\n' in t else '\n'
-old='| [return.md](return.md) | Return to starting point: the drive back in pieces of at most 50 m | `RET-` |'
-assert old in t
-t=t.replace(old, old+nl+'| [orchard.md](orchard.md) | Orchard courses: vineyard and plantation rows, scan errors, vine turns (upstream\'s orchard fix) | `ORCH-` |')
-t=t.replace("the drive back to the starting\npoint and the build itself)", "the drive back to the starting\npoint, upstream's orchard fix and the build itself)").replace("the drive back to the starting\r\npoint and the build itself)", "the drive back to the starting\r\npoint, upstream's orchard fix and the build itself)")
-p.write_bytes(t.encode('utf-8'))
-p=pathlib.Path('docs/specs/package.md'); t=p.read_bytes().decode('utf-8')
-old='through, automatic headlands, headland width, row overlap and When lifted settings) is in every translation\n  file of the mod.'
-nl='\r\n' if '\r\n' in t else '\n'; old=old.replace('\n',nl)
-assert old in t
-t=t.replace(old,('through, automatic headlands, headland width, row overlap and When lifted settings, and the orchard scan\'s\n  error texts `CP_error_plantation_` of ORCH-013) is in every translation file of the mod.').replace('\n',nl))
-p.write_bytes(t.encode('utf-8')); print('ok')
-EOF
-git diff docs/specs/README.md docs/specs/package.md | grep "^[+-]" 
+- **ORCH-052** With the Kuhn AFS 600 on the MB-trac in a coffee plantation, Courseplay offers field work, makes a
+  vine course, and the sprayer sprays fungicide along the rows. [manual]

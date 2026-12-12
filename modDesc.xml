@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-    <version>8.1.0.3-cc.15</version>
+    <version>8.1.0.3-cc.24</version>
 	<author>DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)</author>
 	<title>
 		<en>CourseCorrect</en>
@@ -48,6 +48,39 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - MP fix when starting a helper with an implements that is already unfolded.
 - Several bugfixes.
+
+Changelog 8.1.0.3-cc.24 (CourseCorrect)
+- Clean-up: the Precision Farming spray switch and the spray report are removed again; the AFS 600 mist only needed the materials fix of cc.23.
+
+Changelog 8.1.0.3-cc.23 (CourseCorrect)
+- The AFS 600 mist: the missing mist materials are now loaded before the vehicles load (cc.21 loaded them too late for the sprayer).
+
+Changelog 8.1.0.3-cc.22 (CourseCorrect)
+- The first time a sprayer sprays, the log gets one report of its effects and materials, to find out what draws the AFS 600's mist.
+
+Changelog 8.1.0.3-cc.21 (CourseCorrect)
+- The AFS 600 mist on maps that leave out the game's mist materials (NF Marsch): CourseCorrect loads the missing ones from the game.
+
+Changelog 8.1.0.3-cc.20 (CourseCorrect)
+- The AFS 600 mist: with Precision Farming and fungicide, CourseCorrect now runs the sprayer's own effects and spray sound itself, the way the game does without mods.
+- The AFS 600 stays up while it sprays (it was lowered onto the ground).
+
+Changelog 8.1.0.3-cc.19 (CourseCorrect)
+- Vine courses: "Start on row" 0 starts just outside the first plant row; with Middle of the row and one row to skip, the AFS 600 sprays every row.
+- The AFS 600 nozzle now turns toward the rows still to come.
+- The AFS 600 shows its thick mist again with Precision Farming (fungicide and other fill types Precision Farming does not handle).
+
+Changelog 8.1.0.3-cc.18 (CourseCorrect)
+- The helper now also lowers those sprayers (the AFS 600 was turned on but stayed up) and lifts them in the turns.
+- Vine courses: new "Position of the course" choice "Middle of the row (between two rows)", for a sprayer like the AFS 600 that drives between the rows.
+- Vine courses: the helper turns the AFS 600 nozzle at every row, so it sprays the two rows on the same side of the field and switches between left and right whenever the direction changes.
+- Vine courses: new setting "Start on row", so the course can start on a later row from the edge.
+
+Changelog 8.1.0.3-cc.17 (CourseCorrect)
+- Those sprayers are now also lowered and turned on by the helper (the course could be made, but the AFS 600 stayed raised and off).
+
+Changelog 8.1.0.3-cc.16 (CourseCorrect)
+- Sprayers the game doesn't offer for field work (the Kuhn AFS 600 orchard sprayer of the Beans & Alpacas Pack) now get field work and vine courses when Courseplay can measure their working width. The log tells for each sprayer what the game and Courseplay make of it.
 
 Changelog 8.1.0.3-cc.15 (CourseCorrect)
 - Vine courses: a helper that is not perfectly lined up with the next row after a turn no longer stops with "left the course"; it goes on and steers into the row.
@@ -120,6 +153,39 @@ Changelog 8.1.0.3
 - Fix für den MP, wenn ein Helfer mit einem Geräte gestartet wird, welches bereits ausgeklappt ist.
 - Weitere kleine bugfixes.
 
+Changelog 8.1.0.3-cc.24 (CourseCorrect)
+- Aufgeräumt: der Precision-Farming-Sprühschalter und der Sprühbericht sind wieder entfernt; der Nebel der AFS 600 brauchte nur die Materialkorrektur aus cc.23.
+
+Changelog 8.1.0.3-cc.23 (CourseCorrect)
+- Der Nebel der AFS 600: die fehlenden Nebel-Materialien werden jetzt geladen, bevor die Fahrzeuge laden (cc.21 lud sie für die Spritze zu spät).
+
+Changelog 8.1.0.3-cc.22 (CourseCorrect)
+- Wenn eine Spritze zum ersten Mal spritzt, schreibt das Log einen Bericht über ihre Effekte und Materialien, um herauszufinden, was den Nebel der AFS 600 zeichnet.
+
+Changelog 8.1.0.3-cc.21 (CourseCorrect)
+- Der Nebel der AFS 600 auf Karten, denen die Nebel-Materialien des Spiels fehlen (NF Marsch): CourseCorrect lädt die fehlenden aus dem Spiel nach.
+
+Changelog 8.1.0.3-cc.20 (CourseCorrect)
+- Der Nebel der AFS 600: mit Precision Farming und Fungizid steuert CourseCorrect jetzt die eigenen Effekte und das Sprühgeräusch der Spritze selbst, so wie das Spiel ohne Mods.
+- Die AFS 600 bleibt beim Spritzen oben (sie wurde bis auf den Boden abgesenkt).
+
+Changelog 8.1.0.3-cc.19 (CourseCorrect)
+- Rebkurse: "Mit Reihe beginnen" 0 beginnt direkt außerhalb der ersten Reihe; mit Zwischen den Reihen und 1 überspringen spritzt die AFS 600 jede Reihe.
+- Die Düse der AFS 600 dreht jetzt zu den noch nicht gespritzten Reihen.
+- Die AFS 600 zeigt mit Precision Farming wieder ihren dichten Nebel (Fungizid und andere Fülltypen, mit denen Precision Farming nichts macht).
+
+Changelog 8.1.0.3-cc.18 (CourseCorrect)
+- Der Helfer senkt diese Spritzen jetzt auch ab (die AFS 600 war eingeschaltet, blieb aber oben) und hebt sie beim Wenden an.
+- Rebkurse: neue Wahl bei "Position des Kurses": "Zwischen den Reihen (Mitte der Gasse)", für eine Spritze wie die AFS 600, die zwischen den Reihen fährt.
+- Rebkurse: der Helfer dreht die Düse der AFS 600 in jeder Reihe, so spritzt sie immer die zwei Reihen auf derselben Seite des Feldes und wechselt bei jedem Richtungswechsel zwischen links und rechts.
+- Rebkurse: neue Einstellung "Mit Reihe beginnen", damit der Kurs mit einer späteren Reihe vom Rand beginnen kann.
+
+Changelog 8.1.0.3-cc.17 (CourseCorrect)
+- Diese Spritzen werden vom Helfer jetzt auch abgesenkt und eingeschaltet (der Kurs ließ sich erstellen, aber die AFS 600 blieb ausgehoben und aus).
+
+Changelog 8.1.0.3-cc.16 (CourseCorrect)
+- Spritzen, die das Spiel nicht für Feldarbeit anbietet (die Kuhn AFS 600 Plantagenspritze aus dem Beans & Alpacas Pack), bekommen jetzt Feldarbeit und Weinbergkurse, wenn Courseplay ihre Arbeitsbreite messen kann. Das Log zeigt für jede Spritze, was das Spiel und Courseplay daraus machen.
+
 Changelog 8.1.0.3-cc.15 (CourseCorrect)
 - Weinbergkurse: ein Helfer, der nach dem Wenden nicht genau auf die nächste Reihe ausgerichtet ist, hält nicht mehr mit "Kurs verlassen" an; er fährt weiter und lenkt in die Reihe.
 - Multiplayer: die Einstellungen für Weinbergkurse (Position des Kurses und die anderen) kommen jetzt beim Server an, statt dort einen Lua-Fehler auszulösen.
@@ -161,6 +227,7 @@ Changelog 8.1.0.3-cc.10 (CourseCorrect)
 
 		<sourceFile filename="scripts/Logger.lua"/>
 		<sourceFile filename="scripts/CpUtil.lua"/>
+		<sourceFile filename="scripts/CpSprayerMaterials.lua"/>
 
 		<sourceFile filename="scripts/debug/CpDebug.lua"/>
 		<sourceFile filename="scripts/debug/CourseRecorder.lua"/>
