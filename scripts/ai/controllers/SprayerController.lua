@@ -75,6 +75,8 @@ end
 
 --- Smallest side offset (m) of the spray area from the sprayer that tells which side the nozzle points to.
 SprayerController.NOZZLE_SIDE_OFFSET = 0.3
+--- Share of the turn after which the nozzle has arrived at its new side (it turns slowly with the turn, ORCH-060).
+SprayerController.NOZZLE_TURN_SHARE = 0.9
 
 --- True when node is somewhere below parent.
 function SprayerController.isBelow(node, parent)
@@ -202,6 +204,64 @@ function SprayerController.getNozzleSideForRow(rows, r)
     return x > 0 and 1 or -1
 end
 
+--- ORCH-062: the side for every row, in the order the rows are driven: toward the vine line no row before has sprayed
+--- yet, never back at a line already done; when both lines are still to do, toward the next row (getNozzleSideForRow).
+--- The lines are numbered by where they lie across the field: line p between the p-th and (p+1)-th row from one
+--- side, 0 and #rows the outer ones.
+function SprayerController.getNozzleSides(rows)
+    local sides, first = {}, rows[1]
+    if first == nil then
+        return sides
+    end
+    local function across(row)
+        return (row.x - first.x) * first.dz - (row.z - first.z) * first.dx
+    end
+    local order = {}
+    for i = 1, #rows do
+        order[i] = i
+    end
+    table.sort(order, function(a, b)
+        return across(rows[a]) < across(rows[b])
+    end)
+    local position = {}
+    for p, i in ipairs(order) do
+        position[i] = p
+    end
+    local sprayed = {}
+    for r, row in ipairs(rows) do
+        local function sideTo(other)
+            local x = (other.x - row.x) * row.dz - (other.z - row.z) * row.dx
+            if math.abs(x) < 0.01 then
+                return nil
+            end
+            return x > 0 and 1 or -1
+        end
+        local p = position[r]
+        local above, below = order[p + 1] and rows[order[p + 1]], order[p - 1] and rows[order[p - 1]]
+        -- the side (in this row's frame) of line p, toward the rows further across
+        local up = above and sideTo(above)
+        if up == nil and below then
+            local down = sideTo(below)
+            up = down and -down
+        end
+        local side
+        if up ~= nil then
+            if sprayed[p] and not sprayed[p - 1] then
+                side = -up
+            elseif sprayed[p - 1] and not sprayed[p] then
+                side = up
+            else
+                side = SprayerController.getNozzleSideForRow(rows, r)
+            end
+            if side ~= nil then
+                sprayed[side == up and p or p - 1] = true
+            end
+        end
+        sides[r] = side
+    end
+    return sides
+end
+
 --- Picks the side for the row being started (lowering) or the next row (raising, at the end of a row).
 function SprayerController:aimNozzle(nextRow)
     local strategy = self.driveStrategy
@@ -215,25 +275,41 @@ function SprayerController:aimNozzle(nextRow)
     local course = strategy.fieldWorkCourse
     if self.nozzleRows == nil or self.nozzleCourse ~= course then
         self.nozzleRows, self.nozzleCourse = SprayerController.getCourseRows(course), course
+        self.nozzleSides = SprayerController.getNozzleSides(self.nozzleRows)
     end
     local ix = course:getCurrentWaypointIx() or 1
     local rows = self.nozzleRows
     local r
-    for i, row in ipairs(rows) do
-        if nextRow then
+    if not nextRow then
+        self.nozzleHold = false
+        -- lowered inside a row (back to work in the middle of it): that row
+        for i, row in ipairs(rows) do
+            if row.startIx <= ix and ix < row.endIx then
+                r = i
+                break
+            end
+        end
+    end
+    if r == nil then
+        -- ORCH-061: raised at a row end, or lowered at the start of the next row: the next row. After a turn the
+        -- course still stands on the last waypoint of the row before, and the row start comes twice (as the sprayer
+        -- reaches the row, again when the driver goes back to work): both times it is the next row, never the one
+        -- before (that turned the nozzle back after every turn)
+        for i, row in ipairs(rows) do
             if row.startIx > ix then
                 r = i
                 break
             end
-        elseif ix <= row.endIx then
-            r = i
-            break
         end
     end
-    local side = r and SprayerController.getNozzleSideForRow(rows, r)
+    local side = r and self.nozzleSides[r]
     if side ~= nil and side ~= self.nozzleSide then
         self.nozzleSide = side
         self.nozzleSettled = false
+        -- ORCH-060: raised at a row end, the nozzle waits for the turn and then turns with it
+        self.nozzleFrom = SprayerController.getToolRotation(self.nozzle.tool)
+        self.nozzleTurnDone = 0
+        self.nozzleHold = nextRow
         self:debug("Turning nozzle to side %d for row %d of %d", side, r, #rows)
     end
 end
@@ -247,7 +323,25 @@ function SprayerController:updateNozzle(dt)
     end
     local tool = nozzle.tool
     local target = nozzle.limitFor[self.nozzleSide] or tool.rotMax
-    if ImplementUtil.moveMovingToolToRotation(self.implement, tool, dt, target) then
+    local goal = target
+    local progress = self:getTurnProgress()
+    if progress ~= nil and self.nozzleFrom ~= nil then
+        -- in the turn: as far toward the new side as the turn is done, there at NOZZLE_TURN_SHARE of it
+        -- (never back: a recovery turn in the middle of it starts its own course at 0)
+        local f = math.max(self.nozzleTurnDone or 0, progress / SprayerController.NOZZLE_TURN_SHARE)
+        self.nozzleTurnDone = f
+        if f < 1 then
+            goal = self.nozzleFrom + (target - self.nozzleFrom) * math.max(0, f)
+        end
+    elseif self.nozzleHold then
+        -- raised at the row end, the turn hasn't started yet
+        return
+    end
+    if ImplementUtil.moveMovingToolToRotation(self.implement, tool, dt, goal) then
+        return
+    end
+    if goal ~= target then
+        -- caught up with the turn, not there yet
         return
     end
     local side = self:getNozzleSide()
@@ -259,6 +353,31 @@ function SprayerController:updateNozzle(dt)
     local other = target == tool.rotMax and tool.rotMin or tool.rotMax
     nozzle.limitFor[side], nozzle.limitFor[-side] = target, other
     self.nozzleSettled = side == self.nozzleSide
+end
+
+--- The rotation of a moving tool now, on its rotation axis.
+function SprayerController.getToolRotation(tool)
+    local rot = {getRotation(tool.node)}
+    return rot[tool.rotationAxis]
+end
+
+--- How far the turn is done (0 to 1, by distance along the turn course), nil when not turning.
+function SprayerController:getTurnProgress()
+    local strategy = self.driveStrategy
+    if strategy == nil or strategy.isTurning == nil or not strategy:isTurning() then
+        return nil
+    end
+    local turn = strategy.aiTurn
+    local turnCourse = turn ~= nil and turn.getCourse ~= nil and turn:getCourse()
+    if not turnCourse then
+        return 0
+    end
+    local ix = turnCourse:getCurrentWaypointIx()
+    local done, left = turnCourse:getDistanceFromFirstWaypoint(ix), turnCourse:getDistanceToLastWaypoint(ix)
+    if done + left <= 0 then
+        return 1
+    end
+    return done / (done + left)
 end
 
 function SprayerController:update(dt)

@@ -133,6 +133,21 @@ with 'vineSegments'`) and no vine course could be made.
   log tells which with one line. Other courses don't turn it. (CourseCorrect, 8.1.0.3-cc.18; toward the next row since
   cc.19, away from it before)
 
+- **ORCH-061** After a turn the nozzle stays on the new row's side. The course stands on the last waypoint of the row
+  before for the whole turn, and the row start comes twice (as the sprayer reaches the row, and again when the driver
+  goes back to work, before the course moves on): both times, as at the row end, the side is the one of the next row.
+  Only a row start inside a row (back to work in the middle of it) uses that row. Nothing is remembered between the
+  row end and the row start, so a second row start can't undo the first (cc.24 and the first cc.25 fix turned it back
+  to the row just sprayed). (CourseCorrect, 8.1.0.3-cc.25)
+- **ORCH-062** The nozzle never points at a vine line already sprayed. Taking the rows in the order they are driven,
+  each row sprays toward the line on its side that no row before has sprayed; when both lines are still to do, toward
+  the next row (so rows driven in order keep ORCH-055's sides). With rows skipped and driven back (1 3 5 6 4 2) every
+  line is sprayed once. (CourseCorrect, 8.1.0.3-cc.25)
+- **ORCH-060** The nozzle turns slowly with the turn: raised at the row end it waits for the turn to start, then
+  turns as far toward the new side as the turn is done (by distance along the turn course), and reaches the new side
+  at 90 % of the turn, so it comes into place as the tractor pulls up to the next row. It never turns back during the
+  turn (a recovery turn starts its own course at 0). When it is not in a turn (the first row, or lowered again in the
+  middle of a row) it turns straight to its side. (CourseCorrect, 8.1.0.3-cc.25)
 - **ORCH-058** The thick mist of a mist-cannon sprayer (the AFS 600) needs two materials of the game's sprayer
   material holder (`data/effects/sprayer/sprayerMeshes_materialHolder.i3d`: liquid fertilizer `sprayerCannonSolid` and
   `sprayerCannonBillboard`). A map loads that holder itself; a map with its own copy that leaves them out (NF Marsch,

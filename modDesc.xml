@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no" ?>
 <modDesc descVersion="105">
-    <version>8.1.0.3-cc.24</version>
+    <version>8.1.0.3-cc.25</version>
 	<author>DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)</author>
 	<title>
 		<en>CourseCorrect</en>
@@ -48,6 +48,11 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - MP fix when starting a helper with an implements that is already unfolded.
 - Several bugfixes.
+
+Changelog 8.1.0.3-cc.25 (CourseCorrect)
+- The AFS 600 nozzle no longer turns back after the turn: it keeps the side for the new row.
+- The AFS 600 nozzle never points at a vine line already sprayed (also with skipped rows).
+- The AFS 600 nozzle turns slowly during the turn and comes into place as the tractor reaches the next row.
 
 Changelog 8.1.0.3-cc.24 (CourseCorrect)
 - Clean-up: the Precision Farming spray switch and the spray report are removed again; the AFS 600 mist only needed the materials fix of cc.23.
@@ -152,6 +157,11 @@ Changelog 8.1.0.0
 Changelog 8.1.0.3
 - Fix für den MP, wenn ein Helfer mit einem Geräte gestartet wird, welches bereits ausgeklappt ist.
 - Weitere kleine bugfixes.
+
+Changelog 8.1.0.3-cc.25 (CourseCorrect)
+- Die Düse der AFS 600 dreht nach dem Wenden nicht mehr zurück: sie behält die Seite für die neue Reihe.
+- Die Düse der AFS 600 zeigt nie auf eine schon gespritzte Rebzeile (auch mit übersprungenen Reihen).
+- Die Düse der AFS 600 dreht langsam während des Wendens und ist an ihrer Seite, wenn der Traktor die nächste Reihe erreicht.
 
 Changelog 8.1.0.3-cc.24 (CourseCorrect)
 - Aufgeräumt: der Precision-Farming-Sprühschalter und der Sprühbericht sind wieder entfernt; der Nebel der AFS 600 brauchte nur die Materialkorrektur aus cc.23.

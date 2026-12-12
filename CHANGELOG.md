@@ -3,6 +3,16 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.1.0.3-cc.25
+
+- Sprayers: the AFS 600 turned its nozzle at the end of a row, drove the turn, then turned it back to the row just
+  sprayed (ORCH-061). The row start comes twice after a turn and the course still stands on the last waypoint of the
+  row before: both row starts now aim at the next row, as the row end does.
+- Sprayers: the nozzle never points at a vine line already sprayed (ORCH-062): each row, in driving order, sprays the
+  line on its side no row before has done; rows driven in order keep their sides.
+- Sprayers: the nozzle turns slowly with the turn (ORCH-060). It waits at the row end until the turn starts, turns
+  as far as the turn is done and reaches its new side at 90 % of the turn, as the tractor pulls up to the next row.
+
 ## 8.1.0.3-cc.24
 
 Clean-up after the AFS 600 mist was confirmed working in the game with cc.23.

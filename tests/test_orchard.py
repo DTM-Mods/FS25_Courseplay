@@ -654,6 +654,8 @@ ImplementUtil = {moveMovingToolToRotation = function(implement, tool, dt, target
     return false
 end}
 AIDriveStrategyVineFieldWorkCourse = {}
+TOOLROT = {}
+function getRotation(n) return 0, TOOLROT[n] or 0, 0 end
 function waypoint(x, z, rowStart, rowEnd)
     return {x = x, z = z, isRowStart = function() return rowStart end, isRowEnd = function() return rowEnd end}
 end
@@ -685,8 +687,9 @@ function sprayArea(name) return {type = WorkAreaType.SPRAYER, start = name .. 's
 """
 
 NOZZLE_FUNCS = ["SprayerController.isBelow", "SprayerController:getSprayAreas", "SprayerController:getNozzle", "SprayerController:getNozzleSide",
-                "SprayerController.getCourseRows", "SprayerController.getNozzleSideForRow",
-                "SprayerController:aimNozzle", "SprayerController:updateNozzle", "SprayerController:update"]
+                "SprayerController.getCourseRows", "SprayerController.getNozzleSideForRow", "SprayerController.getNozzleSides",
+                "SprayerController:aimNozzle", "SprayerController:updateNozzle", "SprayerController:update",
+                "SprayerController.getToolRotation", "SprayerController:getTurnProgress"]
 
 
 def nozzle_runtime():
@@ -778,11 +781,165 @@ def nozzle_aimed_at_row_ends_on_vine_courses_only():
     check([lua.eval("S1"), lua.eval("S2"), lua.eval("S2b"), lua.eval("S3")] == [1, -1, -1, 1],
           "ORCH-055 lowering aims at the row being driven, raising at the row end aims at the next row")
     check(lua.eval("F.nozzleSide") is None and lua.eval("F.nozzle") is None, "ORCH-055 other courses don't turn it")
+    # in the game the course still stands on the row's last waypoint when the sprayer is lowered after the turn
+    lua.execute("""
+        G = controller({rotTool('nozzle')}, {sprayArea('A')}); G.driveStrategy = {fieldWorkCourse = COURSE, is_a = function(self, class) return class == AIDriveStrategyVineFieldWorkCourse end}
+        COURSE.ix = 1; G:aimNozzle(false); T1 = G.nozzleSide
+        COURSE.ix = 3; G:aimNozzle(true); T2 = G.nozzleSide
+        COURSE.ix = 3; G:aimNozzle(false); T2b = G.nozzleSide
+        COURSE.ix = 6; G:aimNozzle(true); T3 = G.nozzleSide
+        COURSE.ix = 6; G:aimNozzle(false); T3b = G.nozzleSide
+        COURSE.ix = 5; G:aimNozzle(false); T2c = G.nozzleSide
+    """)
+    check([lua.eval(v) for v in ("T1", "T2", "T2b", "T3", "T3b")] == [1, -1, -1, 1, 1],
+          "ORCH-055 lowered after the turn while the course still stands on the row end: the nozzle stays on the new row's side")
+    check(lua.eval("T2c") == -1, "ORCH-055 lowered again in the middle of a row: that row's side")
     src = (ROOT / "scripts/ai/controllers/SprayerController.lua").read_text(encoding="utf-8")
     low = function_source("scripts/ai/controllers/SprayerController.lua", "SprayerController:onLowering")
     rai = function_source("scripts/ai/controllers/SprayerController.lua", "SprayerController:onRaising")
     check("self:aimNozzle(false)" in low and "self:aimNozzle(true)" in rai,
           "ORCH-055 lowering and raising aim the nozzle, for every sprayer (the check is inside aimNozzle)")
+
+
+@test
+def nozzle_turns_slowly_with_the_turn():
+    lua = nozzle_runtime()
+    lua.execute("""
+        SprayerController.NOZZLE_TURN_SHARE = 0.9
+        PARENT = {As = 'nozzle'}
+        T = rotTool('nozzle'); T.cur = -1.5; TOOLROT.nozzle = -1.5
+        C = controller({T}, {sprayArea('A')})
+        C:getNozzle(); C.nozzle.limitFor = {[1] = -1.5, [-1] = 1.5}
+        C.nozzleSide = 1; C.nozzleSettled = true
+        TURNING = false; DONE, LEFT = 0, 40
+        TURNCOURSE = {getCurrentWaypointIx = function() return 1 end,
+            getDistanceFromFirstWaypoint = function() return DONE end, getDistanceToLastWaypoint = function() return LEFT end}
+        COURSE = course(3); COURSE.ix = 3
+        C.driveStrategy = {fieldWorkCourse = COURSE, aiTurn = {getCourse = function() return TURNCOURSE end},
+            isTurning = function() return TURNING end,
+            is_a = function(self, class) return class == AIDriveStrategyVineFieldWorkCourse end}
+        ImplementUtil.moveMovingToolToRotation = function(implement, tool, dt, target)
+            if tool.cur ~= target then table.insert(MOVES, target); tool.cur = target; TOOLROT.nozzle = target end
+            return false end
+        MOVES = {}
+        C:aimNozzle(true)            -- raised at the end of row 1: next row 2, other side
+        C:update(16)                 -- turn not started yet: holds
+        H = #MOVES
+        TURNING = true
+        DONE, LEFT = 0, 40; C:update(16)
+        DONE, LEFT = 18, 22; C:update(16)
+        DONE, LEFT = 36, 4; C:update(16)
+        DONE, LEFT = 39, 1; C:update(16)
+    """)
+    moves = list(lua.eval("MOVES").values())
+    check(lua.eval("H") == 0, "ORCH-060 raised at the row end: the nozzle waits for the turn")
+    check(len(moves) == 2 and abs(moves[0] - (-1.5 + 3 * 0.45 / 0.9)) < 1e-6 and moves[1] == 1.5,
+          f"ORCH-060 in the turn it turns as far as the turn is done (half at 45 %), at its side at 90 %: {moves}")
+    lua.execute("""
+        T2 = rotTool('nozzle2'); PARENT = {As = 'nozzle2'}; D = controller({T2}, {sprayArea('A')})
+        D:getNozzle(); D.nozzle.limitFor = {[1] = -1.5, [-1] = 1.5}; TOOLROT.nozzle2 = 0
+        D.driveStrategy = C.driveStrategy; TURNING = false; COURSE.ix = 1; MOVES = {}
+        D:aimNozzle(false); D:update(16)
+    """)
+    check(list(lua.eval("MOVES").values()) == [-1.5], "ORCH-060 lowered at the start (not in a turn): straight to its side")
+
+@test
+def nozzle_stays_on_the_new_row_through_the_row_start():
+    # the real order of events at a vine turn (AITurn.lua, WorkEndHandler/WorkStartHandler,
+    # AIDriveStrategyFieldWorkCourse): the turn starts at the row end waypoint (state TURNING, no turn course yet,
+    # the course stays on that waypoint for the whole turn), row end (raising), turn course driven, row start as the
+    # sprayer reaches the row (WorkStartHandler), row start again when the driver goes back to work
+    # (resumeFieldworkAfterTurn -> lowerImplements, still before the course moves on), then work
+    lua = nozzle_runtime()
+    lua.execute("""
+        SprayerController.NOZZLE_TURN_SHARE = 0.9
+        PARENT = {As = 'nozzle', Aw = 'nozzle', Ah = 'nozzle'}
+        T = rotTool('nozzle'); T.cur = 0; TOOLROT.nozzle = 0
+        C = controller({T}, {sprayArea('A')})
+        C:getNozzle(); C.nozzle.limitFor = {[1] = -1.5, [-1] = 1.5}
+        TURNING = false; TURNCOURSE = nil; DONE, LEFT = 0, 40
+        COURSE = course(3)
+        C.driveStrategy = {fieldWorkCourse = COURSE, isTurning = function() return TURNING end,
+            aiTurn = {getCourse = function() return TURNCOURSE end},
+            is_a = function(self, class) return class == AIDriveStrategyVineFieldWorkCourse end}
+        ImplementUtil.moveMovingToolToRotation = function(implement, tool, dt, target)
+            if tool.cur ~= target then table.insert(MOVES, target); tool.cur = target; TOOLROT.nozzle = target end
+            -- the spray area: on side 1 at -1.5, on side -1 at 1.5
+            local x = tool.cur == -1.5 and 2 or (tool.cur == 1.5 and -2 or 0)
+            POS = {As = {x, 0, 0}, Aw = {x, 0, 0}, Ah = {x, 0, 0}}
+            return false end
+        local function tc() return {getCurrentWaypointIx = function() return 1 end,
+            getDistanceFromFirstWaypoint = function() return DONE end, getDistanceToLastWaypoint = function() return LEFT end} end
+        MOVES = {}
+        COURSE.ix = 1; C:aimNozzle(false); for i = 1, 3 do C:update(16) end    -- job start on row 1
+        ROW1 = T.cur; MOVES = {}
+        COURSE.ix = 3; TURNING = true                                          -- turn starts at the row end
+        C:update(16)
+        C:aimNozzle(true); C:aimNozzle(true); C:update(16)                     -- row end (twice is harmless)
+        AFTER_END = #MOVES
+        TURNCOURSE = tc()
+        DONE, LEFT = 10, 30; C:update(16)
+        DONE, LEFT = 30, 10; C:update(16)
+        C:aimNozzle(false); C:update(16)                                       -- row start, sprayer reaches the row
+        DONE, LEFT = 0, 8; C:update(16)                                        -- a recovery turn: own course from 0
+        DONE, LEFT = 38, 2; C:update(16)
+        C:aimNozzle(false)                                                     -- row start again, back to work
+        TURNING = false; C:update(16); C:update(16)
+        COURSE.ix = 5; C:aimNozzle(false); C:update(16)                        -- driving row 2
+        END_SIDE = C.nozzleSide
+    """)
+    moves = list(lua.eval("MOVES").values())
+    check(lua.eval("ROW1") == -1.5, "ORCH-061 row 1: the nozzle on row 1's side")
+    check(lua.eval("AFTER_END") == 0, "ORCH-061 row end: it waits until the turn is under way")
+    check(all(b > a for a, b in zip(moves, moves[1:])) and moves[-1] == 1.5,
+          f"ORCH-061 through the turn and both row starts it only ever turns toward row 2's side and ends there: {moves}")
+    check(lua.eval("END_SIDE") == -1 and lua.eval("C.nozzleSettled") is True,
+          "ORCH-061 driving row 2: row 2's side, settled, nothing turns back")
+    src = (ROOT / "scripts/ai/controllers/SprayerController.lua").read_text(encoding="utf-8")
+    check("nozzleNextRow" not in src, "ORCH-061 no remembered row to be used up by the first row start")
+
+
+@test
+def nozzle_never_points_at_a_sprayed_line():
+    lua = nozzle_runtime()
+    lua.execute("""
+        -- lanes 7 m apart, driven in the given order, up and down
+        function laneCourse(lanes)
+            local wps = {}
+            for i, lane in ipairs(lanes) do
+                local z1, z2 = 0, 100
+                if i % 2 == 0 then z1, z2 = 100, 0 end
+                table.insert(wps, waypoint(7 * (lane - 1), z1, true, false))
+                table.insert(wps, waypoint(7 * (lane - 1), z2, false, true))
+            end
+            local c = {waypoints = wps, ix = 1}
+            function c:getNumberOfWaypoints() return #self.waypoints end
+            return c
+        end
+        -- the vine line each row sprays: across the field, between lane k and k + 1 is line k
+        function linesSprayed(lanes)
+            local rows = SprayerController.getCourseRows(laneCourse(lanes))
+            local sides, lines = SprayerController.getNozzleSides(rows), {}
+            for i, lane in ipairs(lanes) do
+                -- driving +z (odd) the side 1 is +x, driving -z it is -x
+                local world = (i % 2 == 1) and sides[i] or -sides[i]
+                lines[i] = world > 0 and lane or lane - 1
+            end
+            return lines
+        end
+        SEQ = linesSprayed({1, 2, 3, 4})
+        SKIP = linesSprayed({1, 3, 5, 6, 4, 2})
+        SEQSIDES = SprayerController.getNozzleSides(SprayerController.getCourseRows(course(4)))
+    """)
+    seq = list(lua.eval("SEQ").values())
+    skip = list(lua.eval("SKIP").values())
+    sides = list(lua.eval("SEQSIDES").values())
+    check(sides == [1, -1, 1, -1], f"ORCH-062 rows driven in order: the same sides as before, toward the next row: {sides}")
+    check(seq == [1, 2, 3, 4], f"ORCH-062 rows driven in order: every row sprays a new line: {seq}")
+    check(len(set(skip)) == len(skip), f"ORCH-062 rows skipped (1 3 5 6 4 2): no line is sprayed twice: {skip}")
+    check(skip == [1, 3, 5, 6, 4, 2], f"ORCH-062 coming back over the skipped rows it points away from the lines done: {skip}")
+    src = (ROOT / "scripts/ai/controllers/SprayerController.lua").read_text(encoding="utf-8")
+    check("self.nozzleSides[r]" in src, "ORCH-062 the nozzle is aimed with these sides")
 
 
 @test
