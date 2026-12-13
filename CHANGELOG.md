@@ -3,7 +3,7 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
-## 8.2.0.0-cc.1
+## 8.2.0.0-cc.26
 
 Courseplay 8.2.0.0 merged in, with all of CourseCorrect up to 8.1.0.3-cc.25. Untested in the game. Needs game
 version 1.26 (descVersion 117).

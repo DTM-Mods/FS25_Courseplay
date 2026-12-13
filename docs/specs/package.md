@@ -4,7 +4,8 @@ DTM added in every language file, and the places in Courseplay's own code that h
 
 ## modDesc
 - **PKG-001** `<version>` is `<upstream Courseplay version>-cc.<build>`: four numbers, then `-cc.` and a build
-  number (8.1.0.3-cc.8). The README's example version has the same form.
+  number (8.1.0.3-cc.8). The build number keeps counting across upstream merges (8.1.0.3-cc.25 was followed by
+  8.2.0.0-cc.26). The README's example version has the same form.
 - **PKG-002** The author is `DTM Mods, Fennell (based on Courseplay by the Courseplay.devTeam)` and the English
   title is `CourseCorrect`.
 - **PKG-003** modDesc loads `scripts/ai/CollisionGhost.lua` right before `scripts/ai/ProximityController.lua`, and
