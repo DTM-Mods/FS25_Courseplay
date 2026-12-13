@@ -65,6 +65,14 @@ function CpFieldWorkHudPageElement:setupElements(baseHud, vehicle, lines, wMargi
 	self.waypointProgressBtn:setTextColorChannels(unpack(CpBaseHud.SECONDARY_TEXT_COLOR))
                                                         
     CpGuiUtil.addCopyCourseBtn(self, baseHud, vehicle, lines, wMargin, hMargin, 1)    												
+
+    --- Unloader toggle — line 1 left side, combined label+state text, shares the row with copy/paste icons
+    self.callManualUnloaderBtn = baseHud:addLeftLineTextButton(self, 1, CpBaseHud.defaultFontSize,
+        function(vehicle)
+            if vehicle.cpToggleManualUnloader then
+                vehicle:cpToggleManualUnloader()
+            end
+        end, vehicle)
 end
 
 function CpFieldWorkHudPageElement:update(dt)
@@ -116,4 +124,20 @@ function CpFieldWorkHudPageElement:updateContent(vehicle, status)
     end
 
     CpGuiUtil.updateCopyBtn(self, vehicle, status)
+
+    if self.callManualUnloaderBtn then
+        local isCallActive = vehicle.cpIsManualCombineCallingUnloader and vehicle:cpIsManualCombineCallingUnloader()
+        local showBtn = vehicle.cpCanCallManualUnloader and vehicle:cpCanCallManualUnloader() and not CpBaseHud.courseCache
+        self.callManualUnloaderBtn:setVisible(showBtn)
+        if showBtn then
+            local label = g_i18n:getText("CP_callManualUnloader")
+            if isCallActive then
+                self.callManualUnloaderBtn:setTextDetails(label .. " " .. g_i18n:getText("CP_callManualUnloaderActive"))
+                self.callManualUnloaderBtn:setTextColorChannels(unpack(CpBaseHud.ON_COLOR))
+            else
+                self.callManualUnloaderBtn:setTextDetails(label .. " " .. g_i18n:getText("CP_callManualUnloaderInactive"))
+                self.callManualUnloaderBtn:setTextColorChannels(unpack(CpBaseHud.WHITE_COLOR))
+            end
+        end
+    end
 end

@@ -391,6 +391,7 @@ def row_end_attributes():
 def keep_running_in_vine_turns():
     lua = runtime(files=TURN_FILES + ["scripts/ai/strategies/AIDriveStrategyFieldWorkCourse.lua"], before=TURN_ENV + """
         VariableWorkWidth = {}
+        Sprayer = Sprayer or {}
         AIDriveStrategyFieldCourse = {}
         WorkStartHandler = function() error("turn set up far enough") end
     """)

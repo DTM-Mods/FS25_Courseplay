@@ -3,6 +3,21 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.2.0.0-cc.1
+
+Courseplay 8.2.0.0 merged in, with all of CourseCorrect up to 8.1.0.3-cc.25. Untested in the game. Needs game
+version 1.26 (descVersion 117).
+
+- From Courseplay 8.2.0.0: call Courseplay unloaders to a combine or forage harvester you drive yourself (classic
+  HUD button or Left Ctrl + U); follow modes for manual forage harvesting (automatic, left, right, behind);
+  sugarcane harvesters; contracts highlighted on the course generator map; better helper start, unfolding and
+  lowering in multiplayer; material-dependent work widths for fertilizer and lime spreaders; fixes for empty seed,
+  fertilizer and lime checks, pipes, bunker silos and motor restarts. Courseplay says multiplayer testing of these
+  was partial.
+- The CourseCorrect panel doesn't have the new "call unloader" switch yet: use the classic HUD or Left Ctrl + U.
+  The panel's "Call truck" works as before.
+- Plantation and vine courses stay CourseCorrect's (cc.12 to cc.25 already had Courseplay's orchard fix).
+
 ## 8.1.0.3-cc.25
 
 - Sprayers: the AFS 600 turned its nozzle at the end of a row, drove the turn, then turned it back to the row just

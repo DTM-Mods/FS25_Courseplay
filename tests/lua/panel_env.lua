@@ -3,6 +3,7 @@
 -- constants (CONST) come from the mod's own config XML files, read by the harness.
 
 VariableWorkWidth = {}
+Sprayer = Sprayer or {}
 GuiUtils = {}
 function GuiUtils.getUVs(uvs, size)
     return {uvs[1] / size[1], uvs[2] / size[2], uvs[3] / size[1], uvs[4] / size[2]}

@@ -9,6 +9,7 @@ Logger = setmetatable({level = {debug = 1}}, {__call = function()
     return setmetatable({}, {__index = function() return function() end end})
 end})
 VariableWorkWidth = {}
+Sprayer = Sprayer or {}
 AIDriveStrategyFieldCourse = {}
 WorkWidthUtil = {getAIMarkers = function(object) return object.hasMarkers and 1 or nil end}
 WorkStartHandler = function() error("turn set up far enough") end

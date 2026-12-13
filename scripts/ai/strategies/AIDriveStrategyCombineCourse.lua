@@ -21,6 +21,8 @@ AIDriveStrategyCombineCourse = CpObject(AIDriveStrategyFieldWorkCourse)
 
 -- fill level when we start making a pocket to unload if we are on the outermost headland
 AIDriveStrategyCombineCourse.pocketFillLevelFullPercentage = 95
+-- Keep some buffer space before restarting a full sugarcane harvester.
+AIDriveStrategyCombineCourse.sugarcaneBunkerResumeFillLevelPercentage = 95
 AIDriveStrategyCombineCourse.safeUnloadDistanceBeforeEndOfRow = 30
 -- when fill level is above this threshold, don't start the next row if the pipe would be
 -- in the fruit
@@ -237,6 +239,9 @@ function AIDriveStrategyCombineCourse:hold(periodMs)
 end
 
 function AIDriveStrategyCombineCourse:getDriveData(dt, vX, vY, vZ)
+    if not self:updateAIWorkStart() then
+        return self:getAIWorkStartDriveData()
+    end
     self:handlePipe(dt)
     self:measureBackDistance()
     Markers.refreshMarkerNodes(self.vehicle, self.measuredBackDistance)
@@ -265,6 +270,7 @@ function AIDriveStrategyCombineCourse:getDriveData(dt, vX, vY, vZ)
         self:checkBlockingUnloader()
 
         if self:isFull() then
+            if self.combineController:isSugarcaneHarvesterWithBunker() then self:setMaxSpeed(0) end
             self:changeToUnloadOnField()
         elseif self:alwaysNeedsUnloader() then
             if not self.pipeController:isFillableTrailerUnderPipe() then
@@ -383,7 +389,13 @@ function AIDriveStrategyCombineCourse:driveUnloadOnField()
     elseif self.unloadState == self.states.WAITING_FOR_UNLOAD_ON_FIELD then
         if g_updateLoopIndex % 5 == 0 then
             --small delay, to make sure no more fillLevel change is happening
-            if not self:isFull() and not self:shouldStopForUnloading() and not self:alwaysNeedsUnloader() then
+            if self.combineController:isSugarcaneHarvesterWithBunker() then
+                if not self:isFull() and self.combineController:getFillLevelPercentage() <=
+                        self.sugarcaneBunkerResumeFillLevelPercentage and not self:shouldStopForUnloading() then
+                    self:debug('Sugarcane bunker at %.1f percent, continue working', self.combineController:getFillLevelPercentage())
+                    self:changeToFieldWork()
+                end
+            elseif not self:isFull() and not self:shouldStopForUnloading() and not self:alwaysNeedsUnloader() then
                 self:debug('not full anymore, can continue working')
                 self:changeToFieldWork()
             elseif self:alwaysNeedsUnloader() and self:isFillableTrailerUnderPipe() then
@@ -633,6 +645,13 @@ function AIDriveStrategyCombineCourse:changeToUnloadOnField()
     self:rememberCourse(self.fieldWorkCourse, self:getBestWaypointToContinueFieldWork())
     if self.settings.selfUnload:getValue() and self:startSelfUnload(self.states.DRIVING_TO_SELF_UNLOAD) then
         self:debug('Start self unload')
+    elseif self.combineController:isSugarcaneHarvesterWithBunker() then
+        -- A buffered sugarcane harvester waits on its course; no grain-combine
+        -- pocket/pull-back manoeuvre is required for this first-stage support.
+        self:setMaxSpeed(0)
+        self:debug('Sugarcane bunker full: %.1f / %.1f l, waiting for unloading on the field',
+            self.combineController:getFillLevel(), self.combineController:getCapacity())
+        self:startWaitingForUnloadWhenFull()
     elseif self.settings.avoidFruit:getValue() and self:shouldMakePocket() then
         -- I'm on the edge of the field or fruit is on both sides, make a pocket on the right side and wait there for the unload
         local pocketCourse, nextIx = self:createPocketCourse()
@@ -1511,6 +1530,9 @@ function AIDriveStrategyCombineCourse:handlePipe(dt)
 end
 
 function AIDriveStrategyCombineCourse:handleCombinePipe(dt)
+    if self:updatePipeWorkRecovery() then
+        return
+    end
     -- don't open the pipe while turning or driving to self unload
     -- open it when there's a trailer in range or when AutoDrive wants us to open it
     if self:isPipeOpenEnabled() and (self:isAGoodTrailerInRange() or self:isAutoDriveWaitingForPipe()) then
@@ -1529,7 +1551,9 @@ function AIDriveStrategyCombineCourse:handleCombinePipe(dt)
     end
     -- Close the pipe if configured to do so after unloading
     if self.pipeController:isPipeOpen() and self.pipeController:justStoppedDischarging() then
-        if g_vehicleConfigurations:get(self.vehicle, 'closePipeAfterUnload') then
+        if g_vehicleConfigurations:get(self.vehicle, 'closePipeAfterUnload') and
+                (self.pipeController:canWorkWhenOpen() or
+                 (not self.pipeController:isDischarging() and not self.pipeController:isSomethingInRange())) then
             self:debug('Closing pipe after unloading done.')
             self.pipeController:closePipe()
             -- TODO: now with the canWorkWhenOpen() check we may not need this anymore
@@ -1543,6 +1567,52 @@ function AIDriveStrategyCombineCourse:handleCombinePipe(dt)
         self.forcePipeClose:setAndProlong(true, 2000)
         self:debugSparse('Pipe open disabled, trailer still in range after unloading...')
     end
+end
+
+--- Recover from a pipe or lifting bunker that prevents harvesting after unloading.
+---@return boolean handled True while recovery owns the pipe and fieldwork is held.
+function AIDriveStrategyCombineCourse:updatePipeWorkRecovery()
+    local state = self.state
+    if not self.vehicle.isServer or self.aiWorkStartCancelled or
+            (state ~= self.states.WORKING and state ~= self.states.WAITING_FOR_LOWER and
+             state ~= self.states.WAITING_FOR_LOWER_DELAYED) then
+        self.pipeWorkRecovery = nil
+        return false
+    end
+
+    local pipe = self.pipeController
+    if not self.pipeWorkRecovery then
+        if self:alwaysNeedsUnloader() or pipe:isInAllowedState() or pipe:canWorkWhenOpen() or
+                not pipe:isInAllowedState(PipeController.PIPE_STATE_CLOSED) or
+                not pipe:isEmpty() or pipe:isDischarging() then
+            return false
+        end
+        self.pipeWorkRecovery = true
+        self:debug('Empty discharge unit blocks harvesting, wait for the pipe to close')
+    end
+
+    -- Let the unloader leave the trigger before moving the pipe or bunker.
+    -- Suppress automatic opening while waiting, including AutoDrive requests.
+    self.forcePipeClose:set(true, 2000)
+    if not pipe:isInAllowedState() or pipe:isPipeMoving() then
+        self:setMaxSpeed(0)
+        if pipe:isEmpty() and not pipe:isDischarging() then
+            pipe:closePipe(true)
+        end
+        return true
+    end
+
+    local combine = self.combine
+    if combine.getIsTurnedOn and not combine:getIsTurnedOn() then
+        self:setMaxSpeed(0)
+        if not combine:getCanBeTurnedOn() then
+            return true
+        end
+        self:debug('Pipe allows harvesting again, restart fieldwork')
+        self:changeToFieldWork()
+    end
+    self.pipeWorkRecovery = nil
+    return true
 end
 
 --- we don't want random triggers to open the pipe while turning or driving to another trailer

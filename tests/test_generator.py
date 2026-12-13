@@ -5,6 +5,7 @@ from harness import CONSTS, check, near, runtime, test
 
 ENV = """
 VariableWorkWidth = {}
+Sprayer = Sprayer or {}
 XMLValueType = {}
 CpDebug = {DBG_COURSES = 1}
 CpUtil = {}
