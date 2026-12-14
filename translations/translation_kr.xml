@@ -1394,5 +1394,7 @@ HUD의 '목표 아이콘'을 사용하여 AI 지도에서 적재 및 하역 위�
     <text name="CP_error_plantation_unsupported" text="This plantation does not provide supported row data."/>
     <text name="CP_error_plantation_layout" text="This plantation has gaps or irregular row spacing. Select a continuous block of parallel rows."/>
     <text name="CP_error_plantation_no_rows" text="There is no usable driving lane between these rows."/>
+    <text name="CP_cc_unloader_call" text="Call"/>
+    <text name="CP_cc_unloader_off" text="Off"/>
   </texts>
 </l10n>

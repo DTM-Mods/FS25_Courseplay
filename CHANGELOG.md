@@ -3,6 +3,16 @@
 Versions are `<Courseplay version>-cc.<CourseCorrect build>`. The release workflow takes the notes for a
 version from its `## <version>` section here.
 
+## 8.2.0.0-cc.27
+
+Untested in the game.
+
+- The CourseCorrect panel has Courseplay's "call unloader" switch (AD-052): a combine or forage harvester you drive
+  yourself shows "Unloader: Call | Off" in the field work view, under On arrival, with or without a course. It is the
+  same switch as the classic HUD's button and Left Ctrl + U: Courseplay sends it to the server, which checks the
+  farm's helper permission, and the panel shows the state the server accepted. Forage harvesters show it only when
+  their pipe aims itself, as in Courseplay.
+
 ## 8.2.0.0-cc.26
 
 Courseplay 8.2.0.0 merged in, with all of CourseCorrect up to 8.1.0.3-cc.25. Untested in the game. Needs game

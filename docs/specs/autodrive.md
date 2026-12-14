@@ -58,7 +58,7 @@ free truck. Everything goes through AutoDrive's own send-to event and input, and
 - **AD-044** A working point of a course is the row or headland waypoint nearest to its middle waypoint (number
   n/2, rounded down), or that waypoint when the course has no row or headland.
 
-## Call truck
+## Call truck, call unloader
 - **AD-050** A combine (a vehicle with a combine, or with one attached) with a course has Call truck on its map.
   It lists, in the map's place, the farm's free trucks: vehicles that can start Courseplay's unloader job, that no
   helper, AutoDrive or player drives, nearest first, at most 5, each with its distance ("850 m", "1.2 km");
@@ -68,3 +68,11 @@ free truck. Everything goes through AutoDrive's own send-to event and input, and
   Away from the field it needs a marker ("<truck> has no AutoDrive marker near this field, drive it here
   first."); then its job's field position is set, AutoDrive brings it ("AutoDrive brings <truck> to <marker>, it
   unloads the combine from there.") and its unloader job starts on arrival.
+- **AD-052** A vehicle that Courseplay lets call its unloaders while a player drives it (Courseplay 8.2.0.0's
+  `cpCanCallManualUnloader`: a combine with a pipe that Courseplay isn't driving; a forage harvester only with a pipe
+  that aims itself) has a switch "Unloader: Call | Off" in the field work view, under On arrival, with or without a
+  course. It shows Courseplay's own state (`cpIsManualCombineCallingUnloader`), the same as the classic HUD's button
+  and Left Ctrl + U. Choosing a side calls `cpSetManualUnloaderActive` with it: on a client that asks the server,
+  which checks the farm's helper permission and sends the result to every player, so the switch shows the state
+  the server accepted. A vehicle that can't call (Courseplay drives it, no combine, no pipe) has no such switch.
+  (CourseCorrect, 8.2.0.0-cc.27)

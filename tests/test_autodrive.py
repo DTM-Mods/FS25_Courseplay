@@ -373,3 +373,41 @@ def calling_a_truck():
         last = truck('Last', 0, 0); hud:callTruck(me, last, rinfo)
     """)
     check(lua.eval("last.fieldPos.x") == 1, "AD-044 no row or headland: waypoint n/2 rounded down (1 of 3)")
+
+
+CAN_CALL = """
+-- Courseplay 8.2.0.0's call for a combine the player drives, as a client sees it: a choice goes out as a request
+-- (no noEventSend), the state changes only when the server's answer comes back
+me.calling, me.requests, me.canCall = false, {}, true
+function me:cpCanCallManualUnloader() return self.canCall end
+function me:cpIsManualCombineCallingUnloader() return self.calling end
+function me:cpSetManualUnloaderActive(active, noEventSend) table.insert(self.requests, {active, noEventSend}) end
+"""
+
+
+@test
+def call_unloader_switch():
+    lua = ad_panel()
+    lua.execute("frame(hud)")
+    check(lua.eval("hasDrawnText('Call')") is False, "AD-052 a vehicle without Courseplay's call has no switch")
+    lua.execute(CAN_CALL + "frame(hud)")
+    check(lua.eval("hasDrawnText('Unloader') and hasDrawnText('Call') and hasDrawnText('Off')"),
+          "AD-052 a vehicle that can call has the switch Unloader: Call | Off")
+    check(lua.eval("findDrawnText('Unloader').y < findDrawnText('Start at').y"), "AD-052 under Start at and On arrival")
+    lowest = lua.eval("(function() local y = 1 for _, d in ipairs(DRAWN) do if d.kind == 'text' then y = math.min(y, d.y) end end return y end)()")
+    check(lowest >= lua.eval("hud.box.y"), f"AD-052 the panel grows by the switch's row: every text inside it ({lowest})")
+    lua.execute("clickText(hud, 'Off'); frame(hud)")
+    check(lua.eval("#me.requests") == 0, "AD-052 it shows Courseplay's state: Off is already chosen")
+    lua.execute("clickText(hud, 'Call'); frame(hud)")
+    check(lua.eval("#me.requests") == 1 and lua.eval("me.requests[1][1]") is True and lua.eval("me.requests[1][2]") is None,
+          "AD-052 Call goes to Courseplay's cpSetManualUnloaderActive(true), which sends it to the server")
+    lua.execute("clickText(hud, 'Call'); frame(hud)")
+    check(lua.eval("#me.requests") == 2, "AD-052 until the server's answer comes back the switch still shows Off")
+    lua.execute("me.calling = true; frame(hud); clickText(hud, 'Call'); frame(hud)")
+    check(lua.eval("#me.requests") == 2, "AD-052 the server accepted: Call is chosen")
+    lua.execute("clickText(hud, 'Off'); frame(hud)")
+    check(lua.eval("#me.requests") == 3 and lua.eval("me.requests[3][1]") is False, "AD-052 Off asks to stop calling")
+    lua.execute("me.course = nil; frame(hud)")
+    check(lua.eval("hasDrawnText('Call')"), "AD-052 without a course too")
+    lua.execute("me.canCall = false; frame(hud)")
+    check(lua.eval("hasDrawnText('Call')") is False, "AD-052 a vehicle that can't call (Courseplay drives it) has none")

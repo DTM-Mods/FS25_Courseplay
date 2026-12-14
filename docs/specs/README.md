@@ -21,7 +21,7 @@ used again.
 | [draw.md](draw.md) | Drawing the panel and its course map (CpHudDraw) | `DRAW-` |
 | [panel.md](panel.md) | The panel's frame: header, status, tabs, position, minimize, messages, setting rows, lists | `PANEL-` |
 | [course.md](course.md) | The Course tab: the course on the map, its information and settings, Start, the helper jobs, the minimized panel | `COURSE-` |
-| [autodrive.md](autodrive.md) | Start away from the field with AutoDrive, unloaders and their combine, Call truck | `AD-` |
+| [autodrive.md](autodrive.md) | Start away from the field with AutoDrive, unloaders and their combine, Call truck, Call unloader | `AD-` |
 | [fleet.md](fleet.md) | The Fleet tab and another vehicle's course on the panel | `FLEET-` |
 | [team.md](team.md) | The Team tab: several vehicles on one field, lanes, Fill lanes, Start all | `TEAM-` |
 | [saved.md](saved.md) | The Saved tab: saved courses, the ones on this field, Load, Go, Save, folders | `SAVED-` |

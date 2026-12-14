@@ -2196,12 +2196,14 @@ function CpModernHud:drawFieldwork()
     local moreH = self:h(26)
     local startAtH = self:h(34)
     local onArrivalH = getAutoDrive(vehicle) and self:h(34) or 0
+    -- AD-052: Courseplay's own "call unloader" for a combine the player drives
+    local callUnloaderH = vehicle.cpCanCallManualUnloader ~= nil and vehicle:cpCanCallManualUnloader() and self:h(34) or 0
     local showCourse = course and vehicle:getCpSettings().showCourse
     local linesH = showCourse and self:h(34) or 0
     local buttonsH = self:h(44)
     local messageH = self:messageHeight()
     local contentH = switchH + progressH + plotH + othersH + summaryH + detailsH + warnH + padY * 0.5 + self:shownRows(rows) * rowH + moreH
-            + startAtH + onArrivalH + linesH + padY * 0.5 + buttonsH + messageH
+            + startAtH + onArrivalH + callUnloaderH + linesH + padY * 0.5 + buttonsH + messageH
 
     local statusText, statusColor = self:getStatus(vehicle, status)
     local x, cy = self:drawFrame(m, contentH, vehicle:getName(), statusText, statusColor)
@@ -2359,6 +2361,14 @@ function CpModernHud:drawFieldwork()
                 {{true, t("CP_cc_onArrival_start")}, {false, t("CP_cc_onArrival_stay")}}, CpModernHud.startOnArrival,
                 function(value)
                     CpModernHud.startOnArrival = value
+                end, true, self:w(210))
+    end
+    -- AD-052: Courseplay's switch; on a client it asks the server, the state shown is the one the server sent back
+    if callUnloaderH > 0 then
+        cy = self:drawSwitch(x, cy, callUnloaderH, t("CP_callManualUnloader"),
+                {{true, t("CP_cc_unloader_call")}, {false, t("CP_cc_unloader_off")}},
+                vehicle:cpIsManualCombineCallingUnloader(), function(value)
+                    vehicle:cpSetManualUnloaderActive(value)
                 end, true, self:w(210))
     end
     -- the course's lines on the field (Courseplay's show course setting, each player's own): off, start and end of

@@ -4220,5 +4220,13 @@ TPS extension
 			<Text language="de"><![CDATA[Geladen. Der Kurs ist %.1f m breit, das Gerät %.1f m.]]></Text>
 			<Text language="en"><![CDATA[Loaded. The course is %.1f m wide, the implement %.1f m.]]></Text>
 		</Translation>
+		<Translation name="CP_cc_unloader_call">
+			<Text language="de"><![CDATA[Rufen]]></Text>
+			<Text language="en"><![CDATA[Call]]></Text>
+		</Translation>
+		<Translation name="CP_cc_unloader_off">
+			<Text language="de"><![CDATA[Aus]]></Text>
+			<Text language="en"><![CDATA[Off]]></Text>
+		</Translation>
 	</Category>
 </Translations>
